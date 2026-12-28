@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Denis Vachet">
+<meta name="copyright" content="© 2026 Denis Vachet. Tous droits réservés.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2b1a12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Le Comptoir">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<!-- © 2026 Denis Vachet. Tous droits réservés. Calculateur d’ingrédients (Le Comptoir). -->
+<meta name="color-scheme" content="light">
+<title>Le Comptoir — Calculateur d’ingrédients</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..900&family=Karla:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F5EFE2; --card:#FFFDF7;
+  --ink:#2B1A12; --ink-soft:#6B5643;
+  --butter:#FFD65A; --butter-soft:#FFF3CF; --butter-deep:#E8B33B;
+  --cherry:#C8402F; --line:#E4D9C4; --line-strong:#C9B58F;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Karla',sans-serif; color:var(--ink); background:var(--paper);
+  min-height:100vh; -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--butter);color:var(--ink)}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit;color:var(--ink)}
+:focus-visible{outline:3px solid var(--butter-deep);outline-offset:2px;border-radius:4px}
+
+/* ---------- Fond ambiant ---------- */
+.wash{position:fixed;border-radius:50%;filter:blur(90px);opacity:.5;z-index:-2;pointer-events:none}
+.w1{width:62vw;height:62vw;background:radial-gradient(circle,#FFE7A3,transparent 62%);top:-22vw;left:-16vw;animation:drift1 26s ease-in-out infinite alternate}
+.w2{width:55vw;height:55vw;background:radial-gradient(circle,#F2C3AE,transparent 62%);bottom:-26vw;right:-14vw;animation:drift2 34s ease-in-out infinite alternate}
+@keyframes drift1{to{transform:translate(5vw,4vw)}}
+@keyframes drift2{to{transform:translate(-5vw,-4vw)}}
+body::after{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:radial-gradient(rgba(43,26,18,.055) 1px,transparent 1.3px);
+  background-size:24px 24px;
+}
+
+/* ---------- En-tête ---------- */
+.masthead{
+  max-width:1200px;margin:0 auto;padding:22px 20px 14px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:52px;height:52px;flex:none;filter:drop-shadow(0 4px 6px rgba(43,26,18,.25))}
+.st{stroke:#F6E7C8;stroke-width:1.7;fill:none;stroke-linecap:round;opacity:0;animation:steam 2.8s infinite}
+.st2{animation-delay:.55s}.st3{animation-delay:1.1s}
+@keyframes steam{0%{opacity:0;transform:translateY(3px)}35%{opacity:.95}100%{opacity:0;transform:translateY(-6px)}}
+.brand h1{font-family:'Fraunces',serif;font-weight:800;font-size:clamp(27px,3.6vw,42px);letter-spacing:-.5px;line-height:1}
+.brand h1 em{font-style:italic;color:var(--cherry)}
+.tag{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);margin-top:4px}
+.head-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.unit-pill{
+  background:var(--card);border:1.5px solid var(--ink);border-radius:999px;padding:8px 16px;
+  font-size:13px;font-weight:700;box-shadow:3px 3px 0 rgba(43,26,18,.15);
+}
+.unit-pill b{font-family:'Fraunces',serif;font-size:17px;color:var(--cherry)}
+.unit-pill.bump{animation:bump .35s}
+@keyframes bump{40%{transform:scale(1.07)}}
+.btn{border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:9px;padding:9px 16px;font-weight:800;font-size:13px;letter-spacing:.04em;transition:transform .15s,box-shadow .15s,background .15s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 6px 0 -2px rgba(43,26,18,.3)}
+.btn:active{transform:translateY(1px)}
+.rule-double{max-width:1200px;margin:0 auto;height:6px;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink)}
+
+/* ---------- Disposition ---------- */
+.layout{
+  max-width:1200px;margin:26px auto 60px;padding:0 20px;
+  display:grid;grid-template-columns:minmax(0,1.35fr) minmax(310px,1fr);gap:28px;align-items:start;
+}
+.board-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:4px}
+.board-head h2{font-family:'Fraunces',serif;font-size:clamp(21px,2.4vw,27px);font-weight:800}
+.board-head h2 small{font-family:'Karla',sans-serif;font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--ink-soft);vertical-align:middle;margin-left:6px}
+.count-chip{font-size:11px;font-weight:800;letter-spacing:.1em;background:var(--butter);border:1.5px solid var(--ink);border-radius:999px;padding:3px 10px}
+#search{border:1.5px solid var(--line-strong);background:var(--card);border-radius:999px;padding:7px 14px;font-size:13px;width:170px;transition:.2s}
+#search:focus{outline:none;border-color:var(--ink);width:200px;box-shadow:0 0 0 3px var(--butter)}
+
+/* ---------- Ruban A→Z ---------- */
+.rail{display:flex;gap:2px;flex-wrap:wrap;padding:8px 0 10px;border-bottom:1.5px dashed var(--line-strong)}
+.rail button{width:24px;height:27px;font-size:11px;font-weight:800;background:transparent;border:none;color:var(--ink);border-radius:5px;transition:.15s}
+.rail button:not(:disabled):hover{background:var(--butter);transform:translateY(-2px)}
+.rail button:disabled{opacity:.22;cursor:default}
+
+/* ---------- Liste des recettes ---------- */
+.list{
+  position:relative;max-height:min(62vh,640px);overflow-y:auto;
+  margin:10px -8px 0;padding:6px 8px 10px;display:flex;flex-direction:column;gap:10px;
+  scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;
+}
+.list::-webkit-scrollbar{width:11px}
+.list::-webkit-scrollbar-track{background:transparent}
+.list::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:8px;border:3px solid var(--paper)}
+.list::-webkit-scrollbar-thumb:hover{background:var(--ink-soft)}
+
+.dish{
+  display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:14px;align-items:center;
+  background:var(--card);border:1.5px solid var(--line);border-radius:11px;padding:12px 14px;
+  transition:transform .18s,box-shadow .18s,border-color .18s,background .18s;
+}
+.dish:hover{transform:translateY(-2px);box-shadow:0 12px 26px -16px rgba(43,26,18,.45);border-color:var(--line-strong)}
+.dish.selected{border-color:var(--butter-deep);background:linear-gradient(90deg,#FFF6D8 0%,var(--card) 46%)}
+.dish.selected::before{content:"";position:absolute;left:-1.5px;top:10px;bottom:10px;width:5px;border-radius:4px;background:var(--butter-deep)}
+.dish{position:relative}
+.dish.flash{animation:flash 1s}
+@keyframes flash{0%,60%{box-shadow:0 0 0 4px var(--butter)}100%{box-shadow:none}}
+.dish.hidden{display:none}
+.thumb{width:76px;height:76px;border-radius:9px;overflow:hidden;border:1.5px solid var(--line);position:relative;background:#fff}
+.dish.selected .thumb{border-color:var(--butter-deep)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .45s}
+.dish:hover .thumb img{transform:scale(1.09) rotate(-1.5deg)}
+.thumb .alpha{
+  position:absolute;right:4px;bottom:4px;font-family:'Fraunces',serif;font-weight:900;font-size:14px;
+  color:#fff;background:var(--ink);padding:1px 7px;border-radius:5px;
+}
+.d-info h3{font-family:'Fraunces',serif;font-weight:700;font-size:19px;line-height:1.15}
+.d-info .meta{font-size:12.5px;color:var(--ink-soft);margin-top:3px;font-weight:600}
+.stepper{display:flex;align-items:center;gap:9px}
+.stepper button{
+  width:42px;height:42px;border-radius:9px;background:var(--ink);color:var(--paper);
+  font-size:22px;font-weight:800;line-height:1;border:none;box-shadow:0 3px 0 #120a05;
+  transition:background .15s,transform .1s,box-shadow .1s;
+}
+.stepper button:hover{background:var(--cherry)}
+.stepper button:active{transform:translateY(3px);box-shadow:0 0 0 #120a05}
+.stepper input{
+  width:64px;height:42px;text-align:center;font-family:'Fraunces',serif;font-weight:800;font-size:22px;
+  border:1.5px solid var(--line-strong);border-radius:9px;background:#fff;font-variant-numeric:tabular-nums;
+}
+.stepper input:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px var(--butter)}
+.stepper input.pop{animation:pop .3s}
+@keyframes pop{40%{transform:scale(1.22);color:var(--cherry)}}
+.list-empty{padding:30px;text-align:center;color:var(--ink-soft);font-weight:600}
+
+/* ---------- Pied du panneau recettes ---------- */
+.board-foot{margin-top:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.calc{
+  flex:1;min-width:220px;font-size:17px;font-weight:800;letter-spacing:.16em;
+  background:var(--butter);color:var(--ink);border:2.5px solid var(--ink);border-radius:11px;
+  padding:15px 20px;box-shadow:0 6px 0 var(--ink);transition:transform .12s,box-shadow .12s,background .12s;
+}
+.calc:hover{transform:translateY(-2px);box-shadow:0 8px 0 var(--ink);background:#FFE07A}
+.calc:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.calc.busy{background:var(--butter-soft);pointer-events:none;animation:calcPulse .8s infinite}
+@keyframes calcPulse{50%{filter:brightness(1.12)}}
+.btn.texty{background:transparent;border:none;box-shadow:none;color:var(--ink-soft);text-decoration:underline;text-underline-offset:3px}
+.btn.texty:hover{color:var(--cherry);transform:none}
+.foot-note{width:100%;font-size:12px;color:var(--ink-soft);font-style:italic;margin-top:2px}
+
+/* ---------- Panneau récapitulatif ---------- */
+.recap{
+  position:sticky;top:16px;background:var(--card);border:2px solid var(--ink);border-radius:13px;
+  overflow:hidden;box-shadow:9px 9px 0 rgba(43,26,18,.14);
+}
+.recap-head{
+  background:var(--ink);color:var(--paper);padding:13px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;
+}
+.recap-head strong{font-family:'Fraunces',serif;font-size:17px;letter-spacing:.05em}
+.recap-head .rd{font-size:11px;font-weight:700;letter-spacing:.1em;opacity:.85}
+.zig{display:block;width:100%;height:8px;margin-top:-7px;margin-bottom:0}
+.recap-body{padding:8px 16px 16px;min-height:230px}
+.recap-meta{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin:8px 0 4px}
+.recap table{width:100%;border-collapse:collapse;font-size:14px}
+.recap th{
+  text-align:left;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);
+  background:#F5EDD9;padding:7px 8px;border-bottom:1.5px solid var(--ink);
+}
+.recap td{padding:8px;border-bottom:1px dashed var(--line);vertical-align:middle}
+.recap td.num{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.recap td.num.q{font-family:'Fraunces',serif;font-size:16px;font-weight:700}
+.i-name{font-weight:700}
+.in-n{display:inline-block;margin-left:6px;font-size:10px;font-weight:800;background:var(--butter-soft);border:1px solid var(--butter-deep);color:var(--ink-soft);border-radius:999px;padding:1px 7px;vertical-align:1px}
+.recap tbody tr{animation:rowIn .4s both}
+@keyframes rowIn{from{opacity:0;transform:translateX(-10px)}}
+.total-row{
+  display:flex;justify-content:space-between;align-items:center;margin-top:12px;
+  background:var(--butter);border:2px solid var(--ink);border-radius:9px;padding:11px 14px;
+  font-family:'Fraunces',serif;font-weight:900;font-size:19px;box-shadow:3px 3px 0 rgba(43,26,18,.2);
+}
+.total-row .num{font-variant-numeric:tabular-nums}
+.recap-actions{display:flex;align-items:center;gap:10px;margin-top:13px;flex-wrap:wrap}
+.btn.pdf{background:var(--ink);color:var(--paper);font-size:13px}
+.btn.pdf:hover{background:var(--cherry)}
+.recap-note{font-size:11px;color:var(--ink-soft);font-style:italic}
+.recap-empty{padding:30px 8px 16px;text-align:center}
+.empty-illu{width:110px;height:110px;margin-bottom:8px;animation:floaty 4s ease-in-out infinite}
+@keyframes floaty{50%{transform:translateY(-7px)}}
+.recap-empty h4{font-family:'Fraunces',serif;font-size:19px;margin-bottom:6px}
+.recap-empty p{font-size:13.5px;color:var(--ink-soft);line-height:1.5}
+.ex-chips{display:inline-block;margin-top:12px;font-size:12px;font-weight:700;background:var(--butter-soft);border:1.5px dashed var(--butter-deep);border-radius:999px;padding:6px 13px}
+.recap-empty .big{font-family:'Fraunces',serif;font-size:52px;font-weight:900;color:var(--line-strong);line-height:1}
+
+/* Détail recette dans le récap */
+.recap-detail-title {
+  font-family:'Fraunces',serif; font-size:15px; font-weight:700; color:var(--cherry);
+  margin:16px 0 8px; border-bottom:1px dashed var(--line); padding-bottom:4px;
+  display:flex; justify-content:space-between;
+}
+.recap-detail-list {
+  font-size:12.5px; list-style:none;
+}
+.recap-detail-list li {
+  display:flex; justify-content:space-between; padding:3px 0;
+}
+.recap-detail-list span:last-child { font-weight:700; color:var(--ink); }
+
+/* ---------- Barre mobile ---------- */
+.m-bar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--ink);color:var(--paper);padding:10px 16px;align-items:center;justify-content:space-between;gap:14px;box-shadow:0 -10px 26px rgba(0,0,0,.28)}
+.m-bar span{font-size:13px;font-weight:700}
+.m-bar span b{color:var(--butter);font-family:'Fraunces',serif;font-size:17px}
+.m-bar .calc{flex:none;min-width:0;padding:11px 22px;font-size:14px}
+
+/* ---------- Toasts ---------- */
+.toasts{position:fixed;left:16px;bottom:16px;z-index:120;display:flex;flex-direction:column;gap:8px}
+.toast{
+  background:var(--ink);color:var(--paper);padding:11px 15px;border-radius:9px;font-size:13.5px;font-weight:700;
+  border-left:5px solid var(--butter);box-shadow:0 10px 24px rgba(0,0,0,.3);animation:toastIn .3s;max-width:320px;
+}
+.toast.warn{border-color:var(--cherry)}
+.toast.out{opacity:0;transform:translateY(8px);transition:.3s}
+@keyframes toastIn{from{opacity:0;transform:translateY(10px)}}
+@keyframes shakeX{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.shake{animation:shakeX .4s}
+
+/* ---------- Modale ---------- */
+.modal-root{position:fixed;inset:0;z-index:90;display:grid;place-items:center;visibility:hidden;opacity:0;transition:.2s}
+.modal-root.show{visibility:visible;opacity:1}
+.modal-back{position:absolute;inset:0;background:rgba(43,26,18,.55)}
+.modal{
+  position:relative;background:var(--card);border:2px solid var(--ink);border-radius:13px;
+  box-shadow:10px 10px 0 rgba(43,26,18,.4);padding:24px;max-width:370px;width:calc(100% - 44px);
+  animation:modalIn .25s;
+}
+@keyframes modalIn{from{opacity:0;transform:translateY(14px) scale(.97)}}
+.m-title{font-family:'Fraunces',serif;font-size:23px;margin-bottom:4px}
+.m-sub{font-size:13.5px;color:var(--ink-soft);margin-bottom:14px;line-height:1.45}
+.f-label{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:5px}
+.f-in{width:100%;padding:11px 13px;font-size:15px;border:1.5px solid var(--line-strong);border-radius:9px;background:#fff}
+.f-in:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px var(--butter)}
+.m-hint{font-size:12px;color:var(--ink-soft);margin-top:10px}
+.m-hint code{background:var(--butter-soft);border:1px solid var(--butter-deep);border-radius:5px;padding:1px 7px;font-weight:800}
+.m-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.btn.primary:hover{background:var(--cherry)}
+.btn.ghost2{border-color:var(--line-strong);background:transparent}
+
+/* ---------- Administration ---------- */
+.overlay{position:fixed;inset:0;z-index:60;background:var(--paper);overflow:auto;display:flex;flex-direction:column}
+.overlay[hidden]{display:none}
+.ad-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 22px;background:var(--ink);color:var(--paper);position:sticky;top:0;z-index:2}
+.ad-head h2{font-family:'Fraunces',serif;font-size:21px;font-weight:800}
+.ad-head h2 span{font-family:'Karla',sans-serif;font-size:11px;font-weight:700;letter-spacing:.14em;opacity:.75;margin-left:8px}
+.ad-head .btn{border-color:var(--paper);background:transparent;color:var(--paper)}
+.ad-head .btn:hover{background:var(--butter);color:var(--ink);border-color:var(--butter)}
+.ad-body{display:grid;grid-template-columns:330px minmax(0,1fr);flex:1}
+.ad-list{border-right:2px solid var(--ink);padding:16px;display:flex;flex-direction:column;gap:9px;background:#F0E8D5}
+#newRecipeBtn{background:var(--butter);border:2px solid var(--ink);border-radius:9px;padding:11px;font-weight:800;font-size:14px;box-shadow:0 4px 0 var(--ink);transition:.15s}
+#newRecipeBtn:hover{transform:translateY(-2px);box-shadow:0 6px 0 var(--ink)}
+#newRecipeBtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.ad-recs{list-style:none;overflow:auto;display:flex;flex-direction:column;gap:7px}
+.ad-item{
+  display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;
+  background:var(--card);border:1.5px solid var(--line);border-radius:9px;padding:8px;cursor:pointer;transition:.15s;
+}
+.ad-item:hover{border-color:var(--line-strong);transform:translateX(3px)}
+.ad-item.active{border-color:var(--butter-deep);background:linear-gradient(90deg,#FFF6D8,var(--card) 60%);box-shadow:0 4px 12px -8px rgba(43,26,18,.4)}
+.ad-item img{width:44px;height:44px;border-radius:6px;object-fit:cover;border:1px solid var(--line)}
+.ad-item strong{font-size:14px;display:block;line-height:1.2}
+.ad-item small{font-size:11px;color:var(--ink-soft);font-weight:600}
+.ad-item-actions{display:flex;gap:5px}
+.ic{width:30px;height:30px;border-radius:7px;border:1.5px solid var(--line-strong);background:#fff;font-size:13px;transition:.15s}
+.ic:hover{border-color:var(--ink);transform:translateY(-1px)}
+.ic.del:hover{background:var(--cherry);color:#fff;border-color:var(--cherry)}
+.ad-reset{margin-top:auto;font-size:12px;font-weight:700;color:var(--ink-soft);background:none;border:none;text-decoration:underline;text-underline-offset:3px}
+.ad-reset:hover{color:var(--cherry)}
+.ad-editor{padding:24px 26px 40px;overflow:auto}
+.ad-empty{padding:60px 20px;text-align:center;color:var(--ink-soft)}
+.ad-empty b{font-family:'Fraunces',serif;font-size:20px;display:block;color:var(--ink);margin-bottom:6px}
+#recipeForm{max-width:760px}
+#recipeForm h2{font-family:'Fraunces',serif;font-size:24px;margin-bottom:16px}
+.row2{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-bottom:16px}
+.f-in.grow{width:100%}
+.lbl{display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:5px}
+.lbl small{text-transform:none;letter-spacing:0;font-weight:600}
+.img-block{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;background:#F7F1E0;border:1.5px solid var(--line);border-radius:11px;padding:14px;margin-bottom:22px;align-items:center}
+.img-preview{width:120px;height:120px;border-radius:10px;overflow:hidden;border:2px solid var(--ink);background:#fff}
+.img-preview img{width:100%;height:100%;object-fit:cover}
+.img-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn.small{padding:8px 13px;font-size:12.5px}
+.chip-emoji{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);border:1.5px solid var(--line-strong);border-radius:999px;padding:6px 12px;background:#fff}
+.chip-emoji input{width:44px;text-align:center;font-size:19px;border:none;background:none}
+.chip-emoji input:focus{outline:none}
+.swatches{display:flex;gap:6px}
+.sw{width:24px;height:24px;border-radius:50%;border:2px solid transparent;transition:.15s}
+.sw:hover{transform:scale(1.2)}
+.sw.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--butter)}
+.linkbtn{background:none;border:none;font-size:12px;font-weight:700;color:var(--cherry);text-decoration:underline;text-underline-offset:3px}
+.ing-title{font-family:'Fraunces',serif;font-size:19px;margin-bottom:10px}
+.ing-title small{font-family:'Karla',sans-serif;font-size:12px;color:var(--ink-soft);font-weight:600}
+.ing-cols{display:grid;grid-template-columns:minmax(150px,1fr) 92px 128px 34px;gap:8px;margin-bottom:6px}
+.ing-cols span{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);padding-left:2px}
+.ing-cols span:nth-child(2),.ing-cols span:nth-child(3),.ing-cols span:nth-child(4){text-align:right}
+#ingRows{display:flex;flex-direction:column;gap:7px}
+.ing-row{display:grid;grid-template-columns:minmax(150px,1fr) 92px 128px 34px;gap:8px;align-items:center}
+.ing-row input,.ing-row select{
+  width:100%;padding:9px 10px;font-size:14px;border:1.5px solid var(--line-strong);border-radius:8px;background:#fff;
+  transition:border-color .15s;
+}
+.ing-row input:focus,.ing-row select:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px var(--butter)}
+.i-price{position:relative}
+.i-price .eur{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:800;color:var(--ink-soft)}
+.i-price input{padding-left:24px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.i-del{width:32px;height:36px;border-radius:8px;border:1.5px solid var(--line-strong);background:#fff;font-size:15px;line-height:1;color:var(--ink-soft);transition:.15s}
+.i-del:hover{background:var(--cherry);color:#fff;border-color:var(--cherry);transform:rotate(90deg)}
+#addIng{margin-top:9px;background:var(--butter-soft);border:1.5px dashed var(--butter-deep);border-radius:8px;padding:10px 14px;font-weight:800;font-size:13px;color:var(--ink-soft);transition:.15s;width:100%}
+#addIng:hover{background:var(--butter);color:var(--ink)}
+.ad-actions{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
+.btn.danger{background:#fff;border-color:var(--cherry);color:var(--cherry)}
+.btn.danger:hover{background:var(--cherry);color:#fff}
+
+/* ---------- Responsive ---------- */
+@media (max-width:980px){
+  .layout{grid-template-columns:1fr;margin-bottom:100px}
+  .recap{position:static}
+  .m-bar{display:flex}
+  .list{max-height:55vh}
+}
+@media (max-width:620px){
+  .dish{grid-template-columns:56px minmax(0,1fr);grid-template-rows:auto auto;grid-template-areas:"thumb info" "stepper stepper"}
+  .thumb{width:56px;height:56px;grid-area:thumb}
+  .d-info{grid-area:info}
+  .stepper{grid-area:stepper;justify-content:flex-end;padding-top:2px}
+  .stepper button{width:38px;height:38px}
+  .board-head{flex-direction:column;align-items:flex-start}
+  #search{width:100%}#search:focus{width:100%}
+  .ing-cols,.ing-row{grid-template-columns:minmax(110px,1fr) 72px 100px 30px}
+  .ad-body{grid-template-columns:1fr}
+  .ad-list{border-right:none;border-bottom:2px solid var(--ink)}
+  .row2{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+
+.stud{display:flex;align-items:center;gap:6px;font-weight:700;font-size:.9rem;white-space:nowrap}.stud input{width:64px;padding:7px;border:1px solid var(--line-strong);border-radius:8px;background:var(--card)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.chips button{border:1px solid var(--line-strong);background:var(--card);border-radius:999px;padding:4px 11px;font-size:.82rem}.chips button.on{background:var(--butter);border-color:var(--butter-deep);font-weight:700}
+.fiche{border:1px dashed var(--line-strong);border-radius:12px;padding:10px;margin:10px 0;background:var(--card)}.fiche summary{font-weight:700;cursor:pointer}.fiche .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.fiche .g5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.fiche label{display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;color:var(--ink-soft)}.fiche input{width:100%;padding:6px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;font-size:.9rem}
+@media(max-width:560px){.fiche .g5{grid-template-columns:repeat(2,1fr)}}
+.m-bar{display:flex;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}body{padding-bottom:76px}
+.famrow td{background:#F3E9D2;font-weight:700;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft)}
+.alg{display:flex;flex-wrap:wrap;gap:6px 12px;margin:6px 0 14px}.alg label{font-size:.85rem;display:flex;gap:4px;align-items:center}
+.row-add{display:flex;gap:6px;margin-top:8px}.row-add input{flex:1}.carte-t{width:100%;border-collapse:collapse;margin-top:6px}.carte-t td{padding:3px 2px;font-size:.85rem}
+.legal{text-align:center;font-size:.78rem;color:var(--ink-soft);padding:18px 12px 8px}.legal button{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+.selbox{position:sticky;top:6px;z-index:6;margin:8px 0;padding:8px 10px;border:1px solid var(--line-strong);border-radius:12px;background:var(--card);max-height:104px;overflow-y:auto;box-shadow:0 2px 8px rgba(43,26,18,.08)}
+.sel-h{font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft);margin-bottom:5px}.sel-empty{font-size:.85rem;color:var(--ink-soft)}
+.sel-chip{display:inline-flex;align-items:center;gap:6px;margin:2px 6px 2px 0;padding:3px 4px 3px 10px;border-radius:999px;background:#F3E9D2;font-size:.85rem}
+.sel-chip .sel-n{cursor:pointer}.sel-chip button{border:0;background:rgba(43,26,18,.12);border-radius:50%;width:20px;height:20px;line-height:18px;padding:0;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wash w1"></div><div class="wash w2"></div>
+
+<header class="masthead">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="2" y="2" width="44" height="44" rx="12" fill="#2B1A12"/>
+      <path class="st"    d="M20 21 q-2.4 -3 0 -6 q2.4 -3 0 -6"/>
+      <path class="st st2" d="M25 22 q-2.4 -3 0 -6 q2.4 -3 0 -6"/>
+      <path class="st st3" d="M30 21 q-2.4 -3 0 -6 q2.4 -3 0 -6"/>
+      <path d="M12 26a12 12 0 0 0 24 0z" fill="#FFD65A"/>
+      <rect x="10" y="24.5" width="28" height="2.6" rx="1.3" fill="#E8B33B"/>
+    </svg>
+    <div>
+      <h1>Le <em>Comptoir</em></h1>
+      <p class="tag">Calculateur d’ingrédients · pâtisserie · par <b>Denis Vachet</b></p>
+    </div>
+  </div>
+  <div class="head-right">
+    <div class="unit-pill" id="unitPill" aria-live="polite">
+      <b id="uCount">0</b>&nbsp;élève(s) · <b id="rCount">0</b>&nbsp;recette(s) choisie(s)
+    </div>
+    <button class="btn" id="helpBtn">❓ Aide</button>
+    <button class="btn" id="mailBtn">✉ Signaler une erreur</button>
+    <button class="btn" id="histOpen">🕘 Historique</button>
+    <button class="btn" id="adminBtn">⚙ Administration</button>
+  </div>
+</header>
+<div class="rule-double"></div>
+
+<main class="layout">
+  <section aria-label="Liste des recettes">
+    <div class="board-head">
+      <h2>Les recettes <small>A → Z</small> <span class="count-chip" id="boardCount"></span></h2>
+      <input id="search" type="search" placeholder="Filtrer…" aria-label="Filtrer les recettes">
+      <label class="stud">Élèves <input id="students" type="number" min="1" max="999" value="1" inputmode="numeric"></label>
+      <label class="stud"><input type="checkbox" id="marginOn"> Marge de sécurité <input id="marginPct" type="number" min="1" max="100" value="5" style="width:56px"> %</label>
+    </div>
+    <div class="selbox" id="selBox"></div>
+    <div class="chips" id="chips"></div>
+    <div class="rail" id="rail" aria-label="Alphabet de navigation"></div>
+    <div class="list" id="list" tabindex="0"></div>
+    <div class="board-foot">
+      <button class="calc" id="calcBtn"><span id="calcLabel">CALCULER</span></button>
+      <button class="btn texty" id="resetBtn">Réinitialiser les compteurs</button>
+      <p class="foot-note">Les PDF (quantités totales, fiche de coût par recette) ne se génèrent que si vous cliquez sur leur bouton dans le récapitulatif.</p>
+    </div>
+  </section>
+
+  <aside class="recap" aria-label="Récapitulatif">
+    <div class="recap-head">
+      <strong>RÉCAPITULATIF · GLOBAL</strong>
+      <span class="rd" id="recapDate"></span>
+    </div>
+    <svg class="zig" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 0h100v2.5l-5 5.5-5-5.5-5 5.5-5-5.5-5 5.5-5-5.5-5 5.5-5-5.5-5 5.5-5-5.5-5 5.5-5-5.5-5 5.5-5-5.5-5 5.5-5-5.5-5 5.5-5-5.5-5 5.5-5-5.5-5 5.5-5-5.5-5 5.5V0z" fill="#2B1A12"/>
+    </svg>
+    <details class="fiche" open><summary>Informations du TP (reprises sur les PDF)</summary>
+      <div class="g2"><div><label for="fTrainer">Formateur (nom, prénom)</label><input id="fTrainer"></div><div><label for="fClass">Classe</label><input id="fClass"></div>
+      <div><label for="fDate">Date</label><input id="fDate" type="date"></div><div><label for="fPlace">Lieu</label><input id="fPlace"></div></div>
+      <div class="g5"><div><label>Lundi</label><input type="time" data-h="0"></div><div><label>Mardi</label><input type="time" data-h="1"></div><div><label>Mercredi</label><input type="time" data-h="2"></div><div><label>Jeudi</label><input type="time" data-h="3"></div><div><label>Vendredi</label><input type="time" data-h="4"></div></div>
+    </details>
+    <details class="fiche" open><summary>Ingrédients à la carte (mercuriale)</summary>
+      <div class="row-add"><input id="carteQ" list="merOnly" placeholder="Rechercher un produit de la mercuriale…"><button class="btn" id="carteAdd">＋ Ajouter</button></div>
+      <datalist id="merOnly"></datalist>
+      <table class="carte-t"><tbody id="carteRows"></tbody></table>
+      <p class="m-hint">Ces ingrédients s’ajoutent aux quantités des recettes (sans marge de sécurité).</p>
+    </details>
+    <div class="recap-body" id="recapBody"></div>
+  </aside>
+</main>
+
+<footer class="legal"><span>Calculateur d’ingrédients · conçu et réalisé par <b>Denis Vachet</b> · © 2026 · Tous droits réservés</span> · <button type="button" id="legalBtn">Conditions d’utilisation</button> <span class="inst" hidden> · <button type="button" id="installBtn">Installer l’application</button></span></footer>
+<div class="m-bar">
+  <span><b id="mbCount">0</b> recette(s) sélectionnée(s)</span>
+  <button class="calc" id="mCalc"><span>CALCULER</span></button>
+</div>
+
+<div class="overlay" id="adminView" hidden>
+  <header class="ad-head">
+    <button class="btn" id="backBtn">← Retour au comptoir</button>
+    <h2>Administration<span>des recettes</span></h2>
+    <button class="btn" id="logoutBtn">Fermer</button>
+  </header>
+  <div class="ad-body">
+    <div class="ad-list">
+      <button id="newRecipeBtn">＋ Nouvelle recette</button>
+      <ul class="ad-recs" id="adRecs"></ul>
+      <label class="lbl" style="display:block;margin-top:10px">Comptes d’accès (identifiant et mot de passe)</label>
+      <div id="userList" class="m-hint"></div>
+      <div class="row-add"><input class="f-in" id="usrId" placeholder="Identifiant"><input class="f-in" id="usrPw" type="text" placeholder="Mot de passe (8 caractères min.)"><button class="btn" id="usrAdd">Ajouter</button></div>
+      <p class="m-hint" id="accMsg"></p>
+      <label class="lbl" for="storeMail" style="display:block;margin-top:10px">E-mail du magasin (envoi du bon de commande)</label>
+      <input class="f-in" id="storeMail" type="email" placeholder="magasin@exemple.fr" style="width:100%;margin-bottom:8px">
+      <button class="ad-reset" id="merEdit">✏️ Modifier la mercuriale</button>
+      <label class="btn small" style="display:block;text-align:center;margin:8px 0">📥 Mettre à jour la mercuriale<input type="file" id="merFile" accept=".xlsx,.xls,.csv" hidden></label>
+      <p class="m-hint" id="merMsg"></p>
+      <button class="ad-reset" id="pubBtn">⬇ Exporter la nouvelle version du site</button>
+      <button class="ad-reset" id="draftReset">↺ Abandonner mes modifications</button>
+      <button class="ad-reset" id="bkBtn">🗄 Sauvegarder (fichier daté)</button>
+      <label class="btn small" style="display:block;text-align:center;margin:8px 0">📂 Restaurer une sauvegarde<input type="file" id="bkFile" accept=".json" hidden></label>
+      <p class="m-hint" id="pubMsg"></p>
+    </div>
+    <div class="ad-editor">
+      <div class="ad-empty" id="adEmpty">
+        <b>Éditeur de recette</b>
+        Sélectionnez une recette à gauche, ou créez-en une nouvelle.
+      </div>
+      <form id="recipeForm" hidden>
+        <h2 id="edTitle">Nouvelle recette</h2>
+        <div class="row2">
+          <div><label class="lbl" for="fName">Nom de la recette</label>
+            <input class="f-in grow" id="fName" placeholder="Ex. : Tarte aux fraises"></div>
+          <div><label class="lbl" for="fYield">Portée <small>(facultatif)</small></label>
+            <input class="f-in grow" id="fYield" placeholder="1 fournée"></div>
+        </div>
+        <div style="margin-bottom:14px"><label class="lbl" for="fCat">Catégorie</label><input class="f-in grow" id="fCat" list="catList" placeholder="Ex. : Pâtes"></div>
+        <div class="img-block">
+          <div class="img-preview" id="fPrev"></div>
+          <div class="img-tools">
+            <label class="btn small">📷 Importer
+              <input type="file" accept="image/*" id="fFile" hidden>
+            </label>
+            <label class="chip-emoji">Emoji
+              <input id="fEmoji" maxlength="4" aria-label="Emoji">
+            </label>
+            <div class="swatches" id="fSwatches"></div>
+            <button type="button" class="linkbtn" id="fClearImg" style="display:none">Retirer</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><div><label class="lbl" for="fPrep">Préparation (min)</label><input class="f-in" id="fPrep" type="number" min="0" style="width:120px"></div><div><label class="lbl" for="fCook">Cuisson (min)</label><input class="f-in" id="fCook" type="number" min="0" style="width:120px"></div><div><label class="lbl" for="fTemp">Four (°C)</label><input class="f-in" id="fTemp" type="number" min="0" style="width:120px"></div></div>
+        <div style="margin-bottom:14px"><label class="lbl" for="fEquip">Matériel nécessaire</label><input class="f-in grow" id="fEquip" placeholder="Ex. : cercle à tarte Ø 20, robot, fouet"></div>
+        <h3 class="ing-title">Ingrédients <small>— pour 1 unité</small></h3>
+        <div class="ing-cols"><span>Ingrédient</span><span>Quantité (g)</span><span>Prix / kg</span><span></span></div>
+        <div id="ingRows"></div>
+        <button type="button" id="addIng">＋ Ajouter un ingrédient</button>
+        <h3 class="ing-title">Allergènes <small>— cochés d’après les ingrédients, à vérifier</small> <button type="button" class="linkbtn" id="fAlgAuto">Détecter</button></h3>
+        <div class="alg" id="fAlg"></div>
+        <h3 class="ing-title">Méthode <small>— une étape par ligne</small></h3>
+        <textarea id="fMethod" rows="7" class="f-in" style="width:100%" placeholder="Une étape par ligne"></textarea>
+        <div class="ad-actions">
+          <button type="submit" class="btn primary">💾 Enregistrer</button>
+          <button type="button" class="btn" id="dupRecipe">⧉ Dupliquer</button>
+          <button type="button" class="btn danger" id="delRecipe">🗑 Supprimer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal-root" id="modalRoot"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<noscript><p style="padding:20px">Cette application nécessite JavaScript.</p></noscript>
+
+<script type="application/json" id="data">{"recipes":[{"id":"c1","name":"Pâte brisée","yield":"","emoji":"🥧","hue":24,"image":null,"ingredients":[{"name":"Farine T45/55 (faible)","qty":160.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Beurre doux","qty":80.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Sel fin","qty":2.0,"unit":"g","price":0.00063,"ref":{"p":["Sel fin"]}},{"name":"Eau","qty":35.0,"unit":"g","price":0.0},{"name":"Jaune d’œuf","qty":20.0,"unit":"g","price":0.00754}],"cat":"Pâtes"},{"id":"c2","name":"Pâte à foncer sucrée (brisée sucrée)","yield":"","emoji":"🥧","hue":34,"image":null,"ingredients":[{"name":"Farine T45/55 (faible)","qty":400.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Beurre doux","qty":200.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Œuf entier","qty":60.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Sucre semoule","qty":16.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Sel fin","qty":4.0,"unit":"g","price":0.00063,"ref":{"p":["Sel fin"]}},{"name":"Lait entier","qty":30.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}}],"cat":"Pâtes"},{"id":"c3","name":"Pâte sucrée (crémage)","yield":"","emoji":"🥧","hue":109,"image":null,"ingredients":[{"name":"Farine T45/55 (faible)","qty":500.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Beurre doux","qty":250.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Œuf entier","qty":100.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Sucre glace","qty":250.0,"unit":"g","price":0.00266,"ref":{"p":["Sucre glace"]}},{"name":"Sel fin","qty":5.0,"unit":"g","price":0.00063,"ref":{"p":["Sel fin"]}}],"cat":"Pâtes"},{"id":"c4","name":"Pâte sablée (sablage)","yield":"","emoji":"🥧","hue":113,"image":null,"ingredients":[{"name":"Farine T45/55 (faible)","qty":500.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Beurre doux","qty":300.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Œuf entier","qty":100.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Sucre semoule","qty":200.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Sel fin","qty":5.0,"unit":"g","price":0.00063,"ref":{"p":["Sel fin"]}}],"cat":"Pâtes"},{"id":"c5","name":"Pâte sablée amande (crémage)","yield":"","emoji":"🥧","hue":15,"image":null,"ingredients":[{"name":"Farine T45/55 (faible)","qty":500.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Beurre doux","qty":300.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Œuf entier","qty":100.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Sucre semoule","qty":180.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Sel fin","qty":10.0,"unit":"g","price":0.00063,"ref":{"p":["Sel fin"]}},{"name":"Poudre d’amande","qty":100.0,"unit":"g","price":0.00878}],"cat":"Pâtes"},{"id":"c6","name":"Pâte Feuilletée (PF)","yield":"","emoji":"🥐","hue":233,"image":null,"ingredients":[{"name":"Farine T55 (faible)","qty":500.0,"unit":"g","price":0.00065,"ref":{"p":["Farine T55"]}},{"name":"Eau","qty":250.0,"unit":"g","price":0.0},{"name":"Sel fin","qty":10.0,"unit":"g","price":0.00063,"ref":{"p":["Sel fin"]}},{"name":"Beurre de tourage","qty":250.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}}],"cat":"Pâtes"},{"id":"c7","name":"Pâte à brioche (B)","yield":"","emoji":"🥐","hue":233,"image":null,"ingredients":[{"name":"Farine T45 gruau (forte)","qty":500.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Sucre semoule","qty":50.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Sel fin","qty":10.0,"unit":"g","price":0.00063,"ref":{"p":["Sel fin"]}},{"name":"Eau","qty":250.0,"unit":"g","price":0.0},{"name":"Beurre doux","qty":250.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Œuf entier","qty":100.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Levure biologique","qty":50.0,"unit":"g","price":0.01075,"ref":{"p":["Levure boulangerie 40g"]}}],"cat":"Pâtes"},{"id":"c8","name":"Pâte à baba ou savarin TB 60","yield":"","emoji":"🍰","hue":220,"image":null,"ingredients":[{"name":"Farine T45 gruau (forte)","qty":250.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Œuf entier","qty":150.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Lait entier","qty":50.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}},{"name":"Sel fin","qty":5.0,"unit":"g","price":0.00063,"ref":{"p":["Sel fin"]}},{"name":"Sucre semoule","qty":8.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Beurre doux","qty":50.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Levure biologique","qty":10.0,"unit":"g","price":0.01075,"ref":{"p":["Levure boulangerie 40g"]}}],"cat":"Pâtes","method":"Ajouter 50 g de raisins secs réhydratés et égouttés pour les babas."},{"id":"c9","name":"Pâte à brioche feuilletée (BF)","yield":"","emoji":"🥐","hue":216,"image":null,"ingredients":[{"name":"Farine T45 gruau (forte)","qty":500.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Sucre semoule","qty":50.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Sel fin","qty":10.0,"unit":"g","price":0.00063,"ref":{"p":["Sel fin"]}},{"name":"Eau","qty":250.0,"unit":"g","price":0.0},{"name":"Beurre doux","qty":250.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Œuf entier","qty":100.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Levure biologique","qty":50.0,"unit":"g","price":0.01075,"ref":{"p":["Levure boulangerie 40g"]}},{"name":"Beurre de tourage","qty":250.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}}],"cat":"Pâtes"},{"id":"c10","name":"Pâte à pain au lait (PAL) TB 50","yield":"","emoji":"🥐","hue":151,"image":null,"ingredients":[{"name":"Farine T45 gruau (forte)","qty":500.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Sucre semoule","qty":50.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Sel fin","qty":10.0,"unit":"g","price":0.00063,"ref":{"p":["Sel fin"]}},{"name":"Lait entier","qty":200.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}},{"name":"Beurre doux","qty":100.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Œuf entier","qty":100.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Levure biologique","qty":50.0,"unit":"g","price":0.01075,"ref":{"p":["Levure boulangerie 40g"]}}],"cat":"Pâtes"},{"id":"c11","name":"Pâte à pain de mie (PDM)","yield":"","emoji":"🥐","hue":258,"image":null,"ingredients":[{"name":"Farine T45 gruau (forte)","qty":500.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Sucre semoule","qty":20.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Sel fin","qty":10.0,"unit":"g","price":0.00063,"ref":{"p":["Sel fin"]}},{"name":"Lait entier","qty":200.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}},{"name":"Eau","qty":100.0,"unit":"g","price":0.0},{"name":"Beurre doux","qty":50.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Levure biologique","qty":50.0,"unit":"g","price":0.01075,"ref":{"p":["Levure boulangerie 40g"]}}],"cat":"Pâtes"},{"id":"c12","name":"Croissants","yield":"","emoji":"🥐","hue":167,"image":null,"ingredients":[{"name":"Farine T45 gruau (forte)","qty":500.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Eau","qty":200.0,"unit":"g","price":0.0},{"name":"Sel fin","qty":10.0,"unit":"g","price":0.00063,"ref":{"p":["Sel fin"]}},{"name":"Levure biologique","qty":40.0,"unit":"g","price":0.01075,"ref":{"p":["Levure boulangerie 40g"]}},{"name":"Sucre semoule","qty":60.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Beurre doux","qty":50.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Beurre de tourage","qty":250.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}}],"cat":"Pâtes"},{"id":"c13","name":"Fours amande dressés à la poche","yield":"","emoji":"🍰","hue":175,"image":null,"ingredients":[{"name":"Pâte d’amande 50%","qty":500.0,"unit":"g","price":0.0115},{"name":"Blanc d’œuf","qty":30.0,"unit":"g","price":0.00485},{"name":"Sirop de glucose","qty":50.0,"unit":"g","price":0.00376,"ref":{"p":["Glucose"]}}],"cat":"Petits fours"},{"id":"c14","name":"Batons de marechaux et eponges","yield":"","emoji":"🍰","hue":178,"image":null,"ingredients":[{"name":"TPT amande","qty":167.0,"unit":"g","price":0.00572,"ref":{"p":["Amandes poudre","Sucre glace"]}},{"name":"Blanc d’œuf","qty":50.0,"unit":"g","price":0.00485},{"name":"Sucre semoule","qty":17.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Farine T45/55 (faible)","qty":17.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Amandes hachées","qty":25.0,"unit":"g","price":0.0094,"ref":{"p":["Amandes hachées"]}}],"cat":"Petits fours"},{"id":"c15","name":"Macarons lisses sur meringue italienne","yield":"","emoji":"🍬","hue":60,"image":null,"ingredients":[{"name":"Poudre d’amande","qty":250.0,"unit":"g","price":0.00878},{"name":"Sucre glace","qty":250.0,"unit":"g","price":0.00266,"ref":{"p":["Sucre glace"]}},{"name":"Blanc d’œuf","qty":180.0,"unit":"g","price":0.00485},{"name":"Sucre semoule","qty":250.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Eau","qty":90.0,"unit":"g","price":0.0}],"cat":"Petits fours"},{"id":"c16","name":"Sablés viennois (Spritz, petits fours sablés)","yield":"","emoji":"🍰","hue":111,"image":null,"ingredients":[{"name":"Beurre doux","qty":190.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Sucre glace","qty":75.0,"unit":"g","price":0.00266,"ref":{"p":["Sucre glace"]}},{"name":"Blanc d’œuf","qty":35.0,"unit":"g","price":0.00485},{"name":"Farine T45/55 (faible)","qty":225.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}}],"cat":"Petits fours"},{"id":"c17","name":"Diamants (petits fours sablés)","yield":"","emoji":"🍰","hue":86,"image":null,"ingredients":[{"name":"Beurre doux","qty":100.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Sucre glace","qty":50.0,"unit":"g","price":0.00266,"ref":{"p":["Sucre glace"]}},{"name":"Jaune d’œuf","qty":20.0,"unit":"g","price":0.00754},{"name":"Farine T45/55 (faible)","qty":125.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}}],"cat":"Petits fours"},{"id":"c18","name":"Cigarettes et langues de chat","yield":"","emoji":"🍰","hue":123,"image":null,"ingredients":[{"name":"Beurre doux","qty":125.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Sucre glace","qty":150.0,"unit":"g","price":0.00266,"ref":{"p":["Sucre glace"]}},{"name":"Blanc d’œuf","qty":150.0,"unit":"g","price":0.00485},{"name":"Farine T45/55 (faible)","qty":100.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}}],"cat":"Petits fours"},{"id":"c19","name":"Madeleines","yield":"","emoji":"🍰","hue":46,"image":null,"ingredients":[{"name":"Œuf entier","qty":150.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Sucre semoule","qty":150.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Lait entier","qty":50.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}},{"name":"Zestes de citron","qty":5.0,"unit":"g","price":0.0023,"ref":{"p":["Citron jaune"]}},{"name":"Beurre doux","qty":100.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Farine T45/55 (faible)","qty":200.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Levure chimique","qty":8.0,"unit":"g","price":0.00662,"ref":{"p":["Levure chimique"]}}],"cat":"Petits fours"},{"id":"c20","name":"Cookies","yield":"","emoji":"🍰","hue":24,"image":null,"ingredients":[{"name":"Beurre doux","qty":125.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Sel fin","qty":2.0,"unit":"g","price":0.00063,"ref":{"p":["Sel fin"]}},{"name":"Cassonade / sucre roux","qty":110.0,"unit":"g","price":0.00242,"ref":{"p":["Sucre cassonade poudre"]}},{"name":"Œuf entier","qty":25.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Farine T45/55 (faible)","qty":125.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Levure chimique","qty":2.0,"unit":"g","price":0.00662,"ref":{"p":["Levure chimique"]}},{"name":"Chocolat noir 64-65%","qty":115.0,"unit":"g","price":0.02449,"ref":{"p":["Chocolat noir 64%"]}}],"cat":"Gâteaux de voyage"},{"id":"c21","name":"Financiers","yield":"","emoji":"🍰","hue":15,"image":null,"ingredients":[{"name":"Poudre d’amande","qty":25.0,"unit":"g","price":0.00878},{"name":"Sucre glace","qty":95.0,"unit":"g","price":0.00266,"ref":{"p":["Sucre glace"]}},{"name":"Farine T45/55 (faible)","qty":30.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Blanc d’œuf","qty":75.0,"unit":"g","price":0.00485},{"name":"Beurre doux","qty":75.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}}],"cat":"Gâteaux de voyage"},{"id":"c22","name":"Cake citron","yield":"","emoji":"🍰","hue":117,"image":null,"ingredients":[{"name":"Œuf entier","qty":210.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Sucre semoule","qty":300.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Crème 35%","qty":130.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}},{"name":"Zestes de citron","qty":25.0,"unit":"g","price":0.0023,"ref":{"p":["Citron jaune"]}},{"name":"Beurre doux","qty":90.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Farine T65","qty":235.0,"unit":"g","price":0.0},{"name":"Levure chimique","qty":2.0,"unit":"g","price":0.00662,"ref":{"p":["Levure chimique"]}}],"cat":"Gâteaux de voyage"},{"id":"c23","name":"Cake marbré","yield":"","emoji":"🍰","hue":71,"image":null,"ingredients":[{"name":"Beurre doux","qty":100.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Sucre glace","qty":120.0,"unit":"g","price":0.00266,"ref":{"p":["Sucre glace"]}},{"name":"Œuf entier","qty":100.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Farine T45/55 (faible)","qty":200.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Lait entier","qty":50.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}},{"name":"Cacao poudre","qty":15.0,"unit":"g","price":0.01834,"ref":{"p":["Cacao poudre"]}},{"name":"Levure chimique","qty":5.0,"unit":"g","price":0.00662,"ref":{"p":["Levure chimique"]}}],"cat":"Gâteaux de voyage"},{"id":"c24","name":"Cake chocolat","yield":"","emoji":"🍫","hue":79,"image":null,"ingredients":[{"name":"Beurre doux","qty":100.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Sucre glace","qty":120.0,"unit":"g","price":0.00266,"ref":{"p":["Sucre glace"]}},{"name":"Œuf entier","qty":100.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Farine T45/55 (faible)","qty":200.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Lait entier","qty":50.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}},{"name":"Cacao poudre","qty":25.0,"unit":"g","price":0.01834,"ref":{"p":["Cacao poudre"]}},{"name":"Levure chimique","qty":5.0,"unit":"g","price":0.00662,"ref":{"p":["Levure chimique"]}}],"cat":"Gâteaux de voyage"},{"id":"c25","name":"Cakes fruits confits","yield":"","emoji":"🍯","hue":261,"image":null,"ingredients":[{"name":"Beurre doux","qty":166.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Sucre glace","qty":166.0,"unit":"g","price":0.00266,"ref":{"p":["Sucre glace"]}},{"name":"Sel fin","qty":2.0,"unit":"g","price":0.00063,"ref":{"p":["Sel fin"]}},{"name":"Œuf entier","qty":166.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Farine T45/55 (faible)","qty":230.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Levure chimique","qty":7.0,"unit":"g","price":0.00662,"ref":{"p":["Levure chimique"]}},{"name":"Fruits confits","qty":100.0,"unit":"g","price":0.00572,"ref":{"p":["Fruits confits hachés"]}},{"name":"Bigarreau confit","qty":33.0,"unit":"g","price":0.00991,"ref":{"p":["Bigarreaux confits rouges"]}},{"name":"Raisins secs","qty":33.0,"unit":"g","price":0.00509,"ref":{"p":["Raisins secs 1er choix"]}},{"name":"Rhum","qty":30.0,"unit":"g","price":0.00564,"ref":{"p":["Rhum pâtissier"]}}],"cat":"Gâteaux de voyage"},{"id":"c26","name":"Cakes fruits secs","yield":"","emoji":"🍰","hue":180,"image":null,"ingredients":[{"name":"Beurre doux","qty":166.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Sucre glace","qty":166.0,"unit":"g","price":0.00266,"ref":{"p":["Sucre glace"]}},{"name":"Sel fin","qty":2.0,"unit":"g","price":0.00063,"ref":{"p":["Sel fin"]}},{"name":"Œuf entier","qty":166.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Farine T45/55 (faible)","qty":230.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Levure chimique","qty":7.0,"unit":"g","price":0.00662,"ref":{"p":["Levure chimique"]}},{"name":"Fruits secs (abricots, figues, pruneaux, dattes)","qty":200.0,"unit":"g","price":0.01281,"ref":{"p":["Abricots secs","Figues séchées 0.5Kg","Pruneaux dénoyautés","Dattes"]}}],"cat":"Gâteaux de voyage"},{"id":"c27","name":"Brownies","yield":"","emoji":"🍰","hue":103,"image":null,"ingredients":[{"name":"Beurre doux","qty":200.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Sucre semoule","qty":350.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Sel fin","qty":2.0,"unit":"g","price":0.00063,"ref":{"p":["Sel fin"]}},{"name":"Œuf entier","qty":250.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Farine T45/55 (faible)","qty":175.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Pâte de cacao 100%","qty":125.0,"unit":"g","price":0.0},{"name":"Noix et noisettes","qty":250.0,"unit":"g","price":0.0153,"ref":{"p":["Noix","Noisettes entières"]}}],"cat":"Gâteaux de voyage"},{"id":"c28","name":"Crème pâtissière","yield":"","emoji":"🍮","hue":18,"image":null,"ingredients":[{"name":"Lait entier","qty":500.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}},{"name":"Jaune d’œuf","qty":100.0,"unit":"g","price":0.00754},{"name":"Sucre semoule","qty":75.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Poudre à crème","qty":40.0,"unit":"g","price":0.00409,"ref":{"p":["Maïzena 700g"]}},{"name":"Extrait de vanille","qty":5.0,"unit":"g","price":0.00972,"ref":{"p":["Vanille liquide art."]}}],"cat":"Crèmes"},{"id":"c29","name":"Crème citron","yield":"","emoji":"🍮","hue":98,"image":null,"ingredients":[{"name":"Jus de citron","qty":150.0,"unit":"g","price":0.0023,"ref":{"p":["Citron jaune"]}},{"name":"Zestes de citron","qty":15.0,"unit":"g","price":0.0023,"ref":{"p":["Citron jaune"]}},{"name":"Œuf entier","qty":325.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Sucre semoule","qty":250.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Beurre doux","qty":225.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Poudre à crème","qty":20.0,"unit":"g","price":0.00409,"ref":{"p":["Maïzena 700g"]}}],"cat":"Crèmes"},{"id":"c30","name":"Appareil à crème prise sucrée","yield":"","emoji":"🥧","hue":118,"image":null,"ingredients":[{"name":"Lait entier","qty":150.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}},{"name":"Crème 35%","qty":150.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}},{"name":"Œuf entier","qty":120.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Sucre semoule","qty":60.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}}],"cat":"Crèmes"},{"id":"c31","name":"Appareil à crème prise salée (quiches)","yield":"","emoji":"🍮","hue":236,"image":null,"ingredients":[{"name":"Lait entier","qty":200.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}},{"name":"Crème 35%","qty":200.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}},{"name":"Œuf entier","qty":200.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}}],"cat":"Crèmes"},{"id":"c32","name":"Crème amande","yield":"","emoji":"🍮","hue":84,"image":null,"ingredients":[{"name":"Beurre doux","qty":250.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Poudre d’amande","qty":250.0,"unit":"g","price":0.00878},{"name":"Sucre glace","qty":250.0,"unit":"g","price":0.00266,"ref":{"p":["Sucre glace"]}},{"name":"Œuf entier","qty":150.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Poudre à crème","qty":25.0,"unit":"g","price":0.00409,"ref":{"p":["Maïzena 700g"]}}],"cat":"Crèmes"},{"id":"c33","name":"Crème frangipane","yield":"","emoji":"🍮","hue":48,"image":null,"ingredients":[{"name":"Crème d’amande","qty":499.9625,"unit":"g","price":0,"sub":"c32","ref":null},{"name":"Crème pâtissière","qty":149.976,"unit":"g","price":0,"sub":"c28","ref":null}],"cat":"Crèmes"},{"id":"c34","name":"Appareil à flan (pour 1 cercle 180/60)","yield":"","emoji":"🍮","hue":70,"image":null,"ingredients":[{"name":"Lait entier","qty":550.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}},{"name":"Crème 35%","qty":200.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}},{"name":"Œuf entier","qty":200.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Cassonade / sucre roux","qty":120.0,"unit":"g","price":0.00242,"ref":{"p":["Sucre cassonade poudre"]}},{"name":"Amidon de maïs","qty":60.0,"unit":"g","price":0.00409,"ref":{"p":["Maïzena 700g"]}},{"name":"Extrait de vanille","qty":10.0,"unit":"g","price":0.00972,"ref":{"p":["Vanille liquide art."]}}],"cat":"Crèmes"},{"id":"c35","name":"Ganache chocolat noir 65%","yield":"","emoji":"🍫","hue":344,"image":null,"ingredients":[{"name":"Crème 35%","qty":350.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}},{"name":"Chocolat noir 64-65%","qty":375.0,"unit":"g","price":0.02449,"ref":{"p":["Chocolat noir 64%"]}},{"name":"Beurre doux","qty":60.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Sirop de glucose","qty":60.0,"unit":"g","price":0.00376,"ref":{"p":["Glucose"]}}],"cat":"Crèmes"},{"id":"c36","name":"Sirop 60° brix","yield":"","emoji":"🍯","hue":111,"image":null,"ingredients":[{"name":"Eau","qty":400.0,"unit":"g","price":0.0},{"name":"Sucre semoule","qty":600.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}}],"cat":"Divers"},{"id":"c37","name":"Sirop imbibage babas","yield":"","emoji":"🍯","hue":299,"image":null,"ingredients":[{"name":"Eau","qty":500.0,"unit":"g","price":0.0},{"name":"Sucre semoule","qty":175.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Sirop de glucose","qty":100.0,"unit":"g","price":0.00376,"ref":{"p":["Glucose"]}}],"cat":"Divers"},{"id":"c38","name":"Meringue française","yield":"","emoji":"🍬","hue":324,"image":null,"ingredients":[{"name":"Blanc d’œuf","qty":250.0,"unit":"g","price":0.00485},{"name":"Sucre semoule","qty":250.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Sucre glace","qty":250.0,"unit":"g","price":0.00266,"ref":{"p":["Sucre glace"]}}],"cat":"Divers"},{"id":"c39","name":"Meringue italienne","yield":"","emoji":"🍬","hue":260,"image":null,"ingredients":[{"name":"Blanc d’œuf","qty":250.0,"unit":"g","price":0.00485},{"name":"Sucre semoule","qty":500.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Eau","qty":150.0,"unit":"g","price":0.0}],"cat":"Divers"},{"id":"c40","name":"Meringue suisse","yield":"","emoji":"🍬","hue":347,"image":null,"ingredients":[{"name":"Blanc d’œuf","qty":250.0,"unit":"g","price":0.00485},{"name":"Sucre semoule","qty":500.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}}],"cat":"Divers"},{"id":"c41","name":"Pâte d’amande confiseur","yield":"","emoji":"🍰","hue":207,"image":null,"ingredients":[{"name":"Amande blanche","qty":250.0,"unit":"g","price":0.00909,"ref":{"p":["Amandes entières brutes"]}},{"name":"Sucre semoule","qty":250.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Sirop de glucose","qty":60.0,"unit":"g","price":0.00376,"ref":{"p":["Glucose"]}},{"name":"Eau","qty":100.0,"unit":"g","price":0.0},{"name":"Sorbitol","qty":90.0,"unit":"g","price":0.015,"ref":{"p":["Sorbitol"]}},{"name":"Sirop 60° Brix","qty":150.0,"unit":"g","price":0.001014,"ref":{"p":["Sucre semoule"],"f":0.6}},{"name":"Sucre glace","qty":125.0,"unit":"g","price":0.00266,"ref":{"p":["Sucre glace"]}}],"cat":"Divers"},{"id":"c42","name":"Crumble","yield":"","emoji":"🍰","hue":144,"image":null,"ingredients":[{"name":"Poudre d’amande","qty":50.0,"unit":"g","price":0.00878},{"name":"Cassonade / sucre roux","qty":50.0,"unit":"g","price":0.00242,"ref":{"p":["Sucre cassonade poudre"]}},{"name":"Beurre doux","qty":50.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Farine T45/55 (faible)","qty":50.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}}],"cat":"Divers"},{"id":"c43","name":"Marmelade pommes raisin","yield":"","emoji":"🍰","hue":342,"image":null,"ingredients":[{"name":"Pomme golden","qty":500.0,"unit":"g","price":0.00155},{"name":"Raisins secs","qty":40.0,"unit":"g","price":0.00509,"ref":{"p":["Raisins secs 1er choix"]}},{"name":"Beurre doux","qty":50.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Calvados","qty":20.0,"unit":"g","price":0.00846,"ref":{"p":["Calvados modifié"]}}],"cat":"Divers"},{"id":"c44","name":"Framboise pépin 103°C","yield":"","emoji":"🍰","hue":194,"image":null,"ingredients":[{"name":"Framboise surgelée","qty":500.0,"unit":"g","price":0.0086,"ref":{"p":["Framboise"]}},{"name":"Sucre semoule","qty":300.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Sirop de glucose","qty":100.0,"unit":"g","price":0.00376,"ref":{"p":["Glucose"]}},{"name":"Pectine","qty":15.0,"unit":"g","price":0.011,"ref":{"p":["Pectine"]}}],"cat":"Divers"},{"id":"c45","name":"Nougatine florentin grué","yield":"","emoji":"🍰","hue":126,"image":null,"ingredients":[{"name":"Lait entier","qty":67.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}},{"name":"Sucre semoule","qty":140.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Sirop de glucose","qty":45.0,"unit":"g","price":0.00376,"ref":{"p":["Glucose"]}},{"name":"Beurre doux","qty":112.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Pectine","qty":5.0,"unit":"g","price":0.011,"ref":{"p":["Pectine"]}},{"name":"Grué de cacao","qty":140.0,"unit":"g","price":0.005,"ref":{"p":["Grué"]}}],"cat":"Divers"},{"id":"c46","name":"Biscuit Cuillère","yield":"","emoji":"🍰","hue":68,"image":null,"ingredients":[{"name":"Blanc d’œuf","qty":150.0,"unit":"g","price":0.00485},{"name":"Jaune d’œuf","qty":100.0,"unit":"g","price":0.00754},{"name":"Sucre semoule","qty":125.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Farine T45/55 (faible)","qty":125.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}}],"cat":"Biscuits"},{"id":"c47","name":"Biscuit Roulade (1 feuille 40/60)","yield":"","emoji":"🍰","hue":110,"image":null,"ingredients":[{"name":"Œuf entier","qty":150.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Blanc d’œuf","qty":90.0,"unit":"g","price":0.00485},{"name":"Jaune d’œuf","qty":60.0,"unit":"g","price":0.00754},{"name":"Sucre semoule","qty":166.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Farine T45/55 (faible)","qty":75.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}}],"cat":"Biscuits"},{"id":"c48","name":"Biscuit joconde (1 feuille 40/60)","yield":"","emoji":"🍰","hue":26,"image":null,"ingredients":[{"name":"Œuf entier","qty":175.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Poudre d’amande","qty":130.0,"unit":"g","price":0.00878},{"name":"Sucre glace","qty":130.0,"unit":"g","price":0.00266,"ref":{"p":["Sucre glace"]}},{"name":"Blanc d’œuf","qty":120.0,"unit":"g","price":0.00485},{"name":"Sucre semoule","qty":20.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Farine T45/55 (faible)","qty":35.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Beurre doux","qty":25.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}}],"cat":"Biscuits"},{"id":"c49","name":"Biscuit génoise","yield":"","emoji":"🍰","hue":290,"image":null,"ingredients":[{"name":"Œuf entier","qty":200.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Sucre semoule","qty":125.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Farine T45/55 (faible)","qty":125.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Beurre doux","qty":35.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}}],"cat":"Biscuits"},{"id":"c50","name":"Biscuit génoise chocolat","yield":"","emoji":"🍫","hue":66,"image":null,"ingredients":[{"name":"Œuf entier","qty":200.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Sucre semoule","qty":125.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Farine T45/55 (faible)","qty":100.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Beurre doux","qty":35.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}}],"cat":"Biscuits"},{"id":"c51","name":"Biscuit Dacquoise","yield":"","emoji":"🍰","hue":309,"image":null,"ingredients":[{"name":"Blanc d’œuf","qty":125.0,"unit":"g","price":0.00485},{"name":"Sucre semoule","qty":50.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Sucre glace","qty":75.0,"unit":"g","price":0.00266,"ref":{"p":["Sucre glace"]}},{"name":"Poudre d’amande","qty":125.0,"unit":"g","price":0.00878}],"cat":"Biscuits"},{"id":"c52","name":"Biscuit succès (sec)","yield":"","emoji":"🍰","hue":111,"image":null,"ingredients":[{"name":"Blanc d’œuf","qty":125.0,"unit":"g","price":0.00485},{"name":"Sucre semoule","qty":125.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Sucre glace","qty":75.0,"unit":"g","price":0.00266,"ref":{"p":["Sucre glace"]}},{"name":"Poudre d’amande","qty":65.0,"unit":"g","price":0.00878},{"name":"Lait entier","qty":25.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}}],"cat":"Biscuits"},{"id":"c53","name":"Glaçage miroir gelée cacao","yield":"","emoji":"🍫","hue":13,"image":null,"ingredients":[{"name":"Eau","qty":200.0,"unit":"g","price":0.0},{"name":"Sucre semoule","qty":200.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Cacao poudre","qty":65.0,"unit":"g","price":0.01834,"ref":{"p":["Cacao poudre"]}},{"name":"Gélatine","qty":10.0,"unit":"g","price":0.035,"ref":{"p":["Gélatine (feuilles)"]}},{"name":"Crème 35%","qty":125.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}}],"cat":"Glaçages et nappages"},{"id":"c54","name":"Glaçage miroir chocolat noir","yield":"","emoji":"🍫","hue":253,"image":null,"ingredients":[{"name":"Eau","qty":62.0,"unit":"g","price":0.0},{"name":"Sucre semoule","qty":75.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Sirop de glucose","qty":75.0,"unit":"g","price":0.00376,"ref":{"p":["Glucose"]}},{"name":"Lait concentré sucré","qty":50.0,"unit":"g","price":0.00313,"ref":{"p":["Lait concentré sucré"]}},{"name":"Chocolat noir 64-65%","qty":75.0,"unit":"g","price":0.02449,"ref":{"p":["Chocolat noir 64%"]}},{"name":"Gélatine","qty":5.0,"unit":"g","price":0.035,"ref":{"p":["Gélatine (feuilles)"]}}],"cat":"Glaçages et nappages"},{"id":"c55","name":"Glaçage pate à glacer opéra","yield":"","emoji":"🍫","hue":199,"image":null,"ingredients":[{"name":"Chocolat noir 64-65%","qty":100.0,"unit":"g","price":0.02449,"ref":{"p":["Chocolat noir 64%"]}},{"name":"Pâte à glacer","qty":250.0,"unit":"g","price":0.00707,"ref":{"p":["Pâte à glacer brune 5kg"]}},{"name":"Huile neutre","qty":150.0,"unit":"g","price":0.0019,"ref":{"p":["Huile colza"]}}],"cat":"Glaçages et nappages"},{"id":"c56","name":"Glaçage fondant","yield":"","emoji":"🍫","hue":282,"image":null,"ingredients":[{"name":"Fondant blanc","qty":400.0,"unit":"g","price":0.00442,"ref":{"p":["Fondant blanc"]}}],"cat":"Glaçages et nappages"},{"id":"c57","name":"Caramel/sucre cuit","yield":"","emoji":"🍰","hue":231,"image":null,"ingredients":[{"name":"Sucre semoule","qty":500.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Sirop de glucose","qty":100.0,"unit":"g","price":0.00376,"ref":{"p":["Glucose"]}},{"name":"Eau","qty":150.0,"unit":"g","price":0.0}],"cat":"Glaçages et nappages"},{"id":"c58","name":"Glaçage neutre","yield":"","emoji":"🍫","hue":157,"image":null,"ingredients":[{"name":"Eau","qty":565.0,"unit":"g","price":0.0},{"name":"Sucre semoule","qty":190.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Pectine","qty":11.0,"unit":"g","price":0.011,"ref":{"p":["Pectine"]}},{"name":"Sirop de glucose","qty":75.0,"unit":"g","price":0.00376,"ref":{"p":["Glucose"]}}],"cat":"Glaçages et nappages"},{"id":"c59","name":"Glaçage fruits rapide","yield":"","emoji":"🍫","hue":250,"image":null,"ingredients":[{"name":"Nappage abricot / neutre","qty":500.0,"unit":"g","price":0.00298,"ref":{"p":["Nappage blond"]}},{"name":"Purée de fruits","qty":75.0,"unit":"g","price":0.0094,"ref":{"p":["Framboise purée"]}}],"cat":"Glaçages et nappages"},{"id":"c60","name":"Crème diplomate","yield":"","emoji":"🍮","hue":47,"image":null,"ingredients":[{"name":"Lait entier","qty":500.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}},{"name":"Jaune d’œuf","qty":120.0,"unit":"g","price":0.00754},{"name":"Sucre semoule","qty":125.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Poudre à crème","qty":40.0,"unit":"g","price":0.00409,"ref":{"p":["Maïzena 700g"]}},{"name":"Crème 35%","qty":500.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}},{"name":"Gélatine","qty":7.0,"unit":"g","price":0.035,"ref":{"p":["Gélatine (feuilles)"]}},{"name":"Eau","qty":35.0,"unit":"g","price":0.0}],"cat":"Crèmes"},{"id":"c61","name":"Crème Mousseline","yield":"","emoji":"🍮","hue":2,"image":null,"ingredients":[{"name":"Lait entier","qty":500.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}},{"name":"Jaune d’œuf","qty":90.0,"unit":"g","price":0.00754},{"name":"Sucre semoule","qty":110.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Poudre à crème","qty":60.0,"unit":"g","price":0.00409,"ref":{"p":["Maïzena 700g"]}},{"name":"Beurre doux","qty":250.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Extrait de vanille","qty":5.0,"unit":"g","price":0.00972,"ref":{"p":["Vanille liquide art."]}}],"cat":"Crèmes"},{"id":"c62","name":"Crème Mousseline Paris brest","yield":"","emoji":"🍩","hue":307,"image":null,"ingredients":[{"name":"Lait entier","qty":300.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}},{"name":"Jaune d’œuf","qty":60.0,"unit":"g","price":0.00754},{"name":"Sucre semoule","qty":50.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Poudre à crème","qty":30.0,"unit":"g","price":0.00409,"ref":{"p":["Maïzena 700g"]}},{"name":"Beurre doux","qty":150.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Praliné","qty":75.0,"unit":"g","price":0.01275,"ref":{"p":["Praliné (pâte)"]}}],"cat":"Crèmes"},{"id":"c63","name":"Crème Chiboust","yield":"","emoji":"🍮","hue":152,"image":null,"ingredients":[{"name":"Lait entier","qty":250.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}},{"name":"Jaune d’œuf","qty":100.0,"unit":"g","price":0.00754},{"name":"Sucre semoule","qty":187.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Poudre à crème","qty":30.0,"unit":"g","price":0.00409,"ref":{"p":["Maïzena 700g"]}},{"name":"Extrait de vanille","qty":5.0,"unit":"g","price":0.00972,"ref":{"p":["Vanille liquide art."]}},{"name":"Gélatine","qty":7.0,"unit":"g","price":0.035,"ref":{"p":["Gélatine (feuilles)"]}},{"name":"Eau","qty":75.0,"unit":"g","price":0.0},{"name":"Blanc d’œuf","qty":175.0,"unit":"g","price":0.00485}],"cat":"Crèmes"},{"id":"c64","name":"Crème pâtissière base fruits (fruit très acide)","yield":"","emoji":"🍮","hue":292,"image":null,"ingredients":[{"name":"Purée de fruits","qty":250.0,"unit":"g","price":0.0094,"ref":{"p":["Framboise purée"]}},{"name":"Jaune d’œuf","qty":100.0,"unit":"g","price":0.00754},{"name":"Sucre semoule","qty":75.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Poudre à crème","qty":40.0,"unit":"g","price":0.00409,"ref":{"p":["Maïzena 700g"]}},{"name":"Crème 35%","qty":250.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}}],"cat":"Crèmes"},{"id":"c65","name":"Crème pâtissière base fruits (fruit doux)","yield":"","emoji":"🍮","hue":106,"image":null,"ingredients":[{"name":"Purée de fruits","qty":500.0,"unit":"g","price":0.0094,"ref":{"p":["Framboise purée"]}},{"name":"Jaune d’œuf","qty":120.0,"unit":"g","price":0.00754},{"name":"Sucre semoule","qty":75.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Poudre à crème","qty":40.0,"unit":"g","price":0.00409,"ref":{"p":["Maïzena 700g"]}},{"name":"Beurre doux","qty":50.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}}],"cat":"Crèmes"},{"id":"c66","name":"Crème au beurre (meringue italienne)","yield":"","emoji":"🍬","hue":66,"image":null,"ingredients":[{"name":"Beurre doux","qty":500.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Blanc d’œuf","qty":175.0,"unit":"g","price":0.00485},{"name":"Sucre semoule","qty":350.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Eau","qty":100.0,"unit":"g","price":0.0}],"cat":"Crèmes"},{"id":"c67","name":"Crème chantilly","yield":"","emoji":"🍮","hue":10,"image":null,"ingredients":[{"name":"Crème 35%","qty":500.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}},{"name":"Sucre glace","qty":50.0,"unit":"g","price":0.00266,"ref":{"p":["Sucre glace"]}},{"name":"Extrait de vanille","qty":5.0,"unit":"g","price":0.00972,"ref":{"p":["Vanille liquide art."]}}],"cat":"Crèmes"},{"id":"c68","name":"Crème anglaise","yield":"","emoji":"🍮","hue":133,"image":null,"ingredients":[{"name":"Lait entier","qty":1000.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}},{"name":"Jaune d’œuf","qty":250.0,"unit":"g","price":0.00754},{"name":"Sucre semoule","qty":200.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Extrait de vanille","qty":10.0,"unit":"g","price":0.00972,"ref":{"p":["Vanille liquide art."]}}],"cat":"Crèmes"},{"id":"c69","name":"Crème Bavaroise au lait (base crème anglaise pour charlotte)","yield":"","emoji":"🍮","hue":22,"image":null,"ingredients":[{"name":"Lait entier","qty":500.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}},{"name":"Jaune d’œuf","qty":125.0,"unit":"g","price":0.00754},{"name":"Sucre semoule","qty":150.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Gélatine","qty":12.0,"unit":"g","price":0.035,"ref":{"p":["Gélatine (feuilles)"]}},{"name":"Eau","qty":60.0,"unit":"g","price":0.0},{"name":"Crème 35%","qty":500.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}},{"name":"Extrait de vanille","qty":5.0,"unit":"g","price":0.00972,"ref":{"p":["Vanille liquide art."]}}],"cat":"Crèmes"},{"id":"c70","name":"Crème Bavaroise aux fruits (base crème anglaise pour charlotte)","yield":"","emoji":"🍮","hue":101,"image":null,"ingredients":[{"name":"Purée de fruits","qty":500.0,"unit":"g","price":0.0094,"ref":{"p":["Framboise purée"]}},{"name":"Jaune d’œuf","qty":125.0,"unit":"g","price":0.00754},{"name":"Sucre semoule","qty":150.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Gélatine","qty":12.0,"unit":"g","price":0.035,"ref":{"p":["Gélatine (feuilles)"]}},{"name":"Eau","qty":60.0,"unit":"g","price":0.0},{"name":"Crème 35%","qty":500.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}},{"name":"Jus de citron","qty":10.0,"unit":"g","price":0.0023,"ref":{"p":["Citron jaune"]}}],"cat":"Crèmes"},{"id":"c71","name":"Crème Bavaroise aux fruit doux (sans jaunes)","yield":"","emoji":"🍮","hue":210,"image":null,"ingredients":[{"name":"Purée de fruits","qty":250.0,"unit":"g","price":0.0094,"ref":{"p":["Framboise purée"]}},{"name":"Gélatine","qty":15.0,"unit":"g","price":0.035,"ref":{"p":["Gélatine (feuilles)"]}},{"name":"Eau","qty":75.0,"unit":"g","price":0.0},{"name":"Sucre semoule","qty":150.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Crème 35%","qty":500.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}},{"name":"Jus de citron","qty":17.0,"unit":"g","price":0.0023,"ref":{"p":["Citron jaune"]}}],"cat":"Crèmes"},{"id":"c72","name":"Crème Bavaroise aux fruit acides (sans jaunes)","yield":"","emoji":"🍮","hue":322,"image":null,"ingredients":[{"name":"Purée de fruits","qty":175.0,"unit":"g","price":0.0094,"ref":{"p":["Framboise purée"]}},{"name":"Gélatine","qty":14.0,"unit":"g","price":0.035,"ref":{"p":["Gélatine (feuilles)"]}},{"name":"Eau","qty":70.0,"unit":"g","price":0.0},{"name":"Sucre semoule","qty":200.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Crème 35%","qty":500.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}},{"name":"Jus de citron","qty":17.0,"unit":"g","price":0.0023,"ref":{"p":["Citron jaune"]}}],"cat":"Crèmes"},{"id":"c73","name":"Chocolat chaud noir 58%","yield":"","emoji":"🍫","hue":354,"image":null,"ingredients":[{"name":"Lait entier","qty":1000.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}},{"name":"Crème 35%","qty":300.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}},{"name":"Chocolat noir 58%","qty":300.0,"unit":"g","price":0.01707,"ref":{"p":["Chocolat noir 55%"]}},{"name":"Extrait de vanille","qty":10.0,"unit":"g","price":0.00972,"ref":{"p":["Vanille liquide art."]}}],"cat":"Crèmes"},{"id":"c74","name":"Pate à bombe","yield":"","emoji":"🍰","hue":20,"image":null,"ingredients":[{"name":"Œuf entier","qty":500.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}},{"name":"Sucre semoule","qty":500.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Eau","qty":150.0,"unit":"g","price":0.0}],"cat":"Mousses"},{"id":"c75","name":"Mousse au chocolat noir 67% (pate à bombe)","yield":"","emoji":"🍫","hue":216,"image":null,"ingredients":[{"name":"Chocolat noir 67%","qty":280.0,"unit":"g","price":0.02919,"ref":{"p":["Chocolat noir 70%"]}},{"name":"Crème 35%","qty":500.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}},{"name":"Pâte à bombe","qty":230.0,"unit":"g","price":0,"sub":"c74","ref":null},{"name":"Gélatine","qty":10.0,"unit":"g","price":0.035,"ref":{"p":["Gélatine (feuilles)"]}},{"name":"Eau","qty":50.0,"unit":"g","price":0.0}],"cat":"Mousses"},{"id":"c76","name":"Mousse au chocolat lait 36% (pate à bombe)","yield":"","emoji":"🍫","hue":38,"image":null,"ingredients":[{"name":"Chocolat au lait 36%","qty":300.0,"unit":"g","price":0.01993,"ref":{"p":["Chocolat lait"]}},{"name":"Crème 35%","qty":500.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}},{"name":"Pâte à bombe","qty":230.0,"unit":"g","price":0,"sub":"c74","ref":null},{"name":"Gélatine","qty":12.0,"unit":"g","price":0.035,"ref":{"p":["Gélatine (feuilles)"]}},{"name":"Eau","qty":60.0,"unit":"g","price":0.0}],"cat":"Mousses"},{"id":"c77","name":"Mousse au chocolat blanc 34% (pate à bombe)","yield":"","emoji":"🍫","hue":303,"image":null,"ingredients":[{"name":"Chocolat blanc 34%","qty":370.0,"unit":"g","price":0.02606,"ref":{"p":["Chocolat blanc"]}},{"name":"Crème 35%","qty":500.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}},{"name":"Pâte à bombe","qty":230.0,"unit":"g","price":0,"sub":"c74","ref":null},{"name":"Gélatine","qty":12.0,"unit":"g","price":0.035,"ref":{"p":["Gélatine (feuilles)"]}},{"name":"Eau","qty":60.0,"unit":"g","price":0.0}],"cat":"Mousses"},{"id":"c78","name":"Mousse aux fruits acides","yield":"","emoji":"🍮","hue":287,"image":null,"ingredients":[{"name":"Purée de fruits","qty":250.0,"unit":"g","price":0.0094,"ref":{"p":["Framboise purée"]}},{"name":"Gélatine","qty":10.0,"unit":"g","price":0.035,"ref":{"p":["Gélatine (feuilles)"]}},{"name":"Eau","qty":90.0,"unit":"g","price":0.0},{"name":"Crème 35%","qty":500.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}},{"name":"Blanc d’œuf","qty":85.0,"unit":"g","price":0.00485},{"name":"Sucre semoule","qty":175.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}}],"cat":"Mousses"},{"id":"c79","name":"Mousse aux fruits doux","yield":"","emoji":"🍮","hue":301,"image":null,"ingredients":[{"name":"Purée de fruits","qty":650.0,"unit":"g","price":0.0094,"ref":{"p":["Framboise purée"]}},{"name":"Gélatine","qty":15.0,"unit":"g","price":0.035,"ref":{"p":["Gélatine (feuilles)"]}},{"name":"Eau","qty":115.0,"unit":"g","price":0.0},{"name":"Crème 35%","qty":500.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}},{"name":"Blanc d’œuf","qty":80.0,"unit":"g","price":0.00485},{"name":"Sucre semoule","qty":160.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}}],"cat":"Mousses"},{"id":"c80","name":"Mousse aux fruits simple","yield":"","emoji":"🍮","hue":192,"image":null,"ingredients":[{"name":"Purée de fruits","qty":300.0,"unit":"g","price":0.0094,"ref":{"p":["Framboise purée"]}},{"name":"Gélatine","qty":8.0,"unit":"g","price":0.035,"ref":{"p":["Gélatine (feuilles)"]}},{"name":"Eau","qty":40.0,"unit":"g","price":0.0},{"name":"Crème 35%","qty":300.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}},{"name":"Sucre semoule","qty":100.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}}],"cat":"Mousses"},{"id":"c81","name":"Gelée fruits pectine NH","yield":"","emoji":"🍯","hue":98,"image":null,"ingredients":[{"name":"Purée de fruits","qty":500.0,"unit":"g","price":0.0094,"ref":{"p":["Framboise purée"]}},{"name":"Sucre semoule","qty":70.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Pectine","qty":9.0,"unit":"g","price":0.011,"ref":{"p":["Pectine"]}},{"name":"Jus de citron","qty":10.0,"unit":"g","price":0.0023,"ref":{"p":["Citron jaune"]}}],"cat":"Inserts"},{"id":"c82","name":"Gelée fruits gélatine","yield":"","emoji":"🍯","hue":143,"image":null,"ingredients":[{"name":"Purée de fruits","qty":500.0,"unit":"g","price":0.0094,"ref":{"p":["Framboise purée"]}},{"name":"Sucre semoule","qty":70.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Gélatine","qty":12.0,"unit":"g","price":0.035,"ref":{"p":["Gélatine (feuilles)"]}},{"name":"Eau","qty":60.0,"unit":"g","price":0.0},{"name":"Jus de citron","qty":10.0,"unit":"g","price":0.0023,"ref":{"p":["Citron jaune"]}}],"cat":"Inserts"},{"id":"c83","name":"Crémeux vanille (crème anglaise gélifiée)","yield":"","emoji":"🍮","hue":86,"image":null,"ingredients":[{"name":"Crème 35%","qty":500.0,"unit":"g","price":0.00575,"ref":{"p":["Crème liquide 35%"]}},{"name":"Jaune d’œuf","qty":125.0,"unit":"g","price":0.00754},{"name":"Sucre semoule","qty":75.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Extrait de vanille","qty":10.0,"unit":"g","price":0.00972,"ref":{"p":["Vanille liquide art."]}},{"name":"Gélatine","qty":6.0,"unit":"g","price":0.035,"ref":{"p":["Gélatine (feuilles)"]}},{"name":"Eau","qty":30.0,"unit":"g","price":0.0}],"cat":"Inserts"},{"id":"c84","name":"Croustillant praliné feuilletine","yield":"","emoji":"🥐","hue":157,"image":null,"ingredients":[{"name":"Praliné","qty":360.0,"unit":"g","price":0.01275,"ref":{"p":["Praliné (pâte)"]}},{"name":"Chocolat au lait 36%","qty":180.0,"unit":"g","price":0.01993,"ref":{"p":["Chocolat lait"]}},{"name":"Pailleté feuilletine","qty":120.0,"unit":"g","price":0.03044,"ref":{"p":["Pailleté feuilletine"]}},{"name":"Beurre clarifié","qty":75.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}}],"cat":"Inserts"},{"id":"c85","name":"Crumble amande","yield":"","emoji":"🍰","hue":125,"image":null,"ingredients":[{"name":"Beurre doux","qty":50.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Sucre semoule","qty":50.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Farine T45/55 (faible)","qty":50.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Poudre d’amande","qty":50.0,"unit":"g","price":0.00878}],"cat":"Inserts"},{"id":"c86","name":"Nougatine","yield":"","emoji":"🍰","hue":330,"image":null,"ingredients":[{"name":"Sirop de glucose","qty":200.0,"unit":"g","price":0.00376,"ref":{"p":["Glucose"]}},{"name":"Sucre semoule","qty":250.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Amandes hachées","qty":200.0,"unit":"g","price":0.0094,"ref":{"p":["Amandes hachées"]}},{"name":"Beurre doux","qty":25.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}}],"cat":"Divers"},{"id":"c87","name":"Nougatine fondant","yield":"","emoji":"🍰","hue":345,"image":null,"ingredients":[{"name":"Sirop de glucose","qty":200.0,"unit":"g","price":0.00376,"ref":{"p":["Glucose"]}},{"name":"Fondant blanc","qty":300.0,"unit":"g","price":0.00442,"ref":{"p":["Fondant blanc"]}},{"name":"Amandes hachées","qty":200.0,"unit":"g","price":0.0094,"ref":{"p":["Amandes hachées"]}},{"name":"Beurre doux","qty":25.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}}],"cat":"Divers"},{"id":"c88","name":"Glace royale","yield":"","emoji":"🍰","hue":115,"image":null,"ingredients":[{"name":"Sucre glace","qty":100.0,"unit":"g","price":0.00266,"ref":{"p":["Sucre glace"]}},{"name":"Blanc d’œuf","qty":20.0,"unit":"g","price":0.00485}],"cat":"Divers"},{"id":"c89","name":"Pate à choux (seche) garniture 1/2L de lait creme pat","yield":"","emoji":"🍩","hue":185,"image":null,"ingredients":[{"name":"Eau","qty":250.0,"unit":"g","price":0.0},{"name":"Beurre doux","qty":100.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Farine T45/55 (faible)","qty":180.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Sucre semoule","qty":5.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Sel fin","qty":1.0,"unit":"g","price":0.00063,"ref":{"p":["Sel fin"]}},{"name":"Œuf entier","qty":200.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}}],"cat":"Divers"},{"id":"c90","name":"Pate à choux (souple) garniture 1/2L de lait creme pat","yield":"","emoji":"🍩","hue":130,"image":null,"ingredients":[{"name":"Eau","qty":200.0,"unit":"g","price":0.0},{"name":"Lait entier","qty":50.0,"unit":"g","price":0.00114,"ref":{"p":["Lait entier"]}},{"name":"Beurre doux","qty":100.0,"unit":"g","price":0.00803,"ref":{"p":["beurre 250gr"]}},{"name":"Farine T45/55 (faible)","qty":150.0,"unit":"g","price":0.00096,"ref":{"p":["Farine T45"]}},{"name":"Sucre semoule","qty":5.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Sel fin","qty":1.0,"unit":"g","price":0.00063,"ref":{"p":["Sel fin"]}},{"name":"Œuf entier","qty":200.0,"unit":"g","price":0.0044,"ref":{"p":["Oeufs"]}}],"cat":"Divers"},{"id":"c91","name":"Meringue française 1","yield":"","emoji":"🍬","hue":178,"image":null,"ingredients":[{"name":"Blanc d’œuf","qty":250.0,"unit":"g","price":0.00485},{"name":"Sucre semoule","qty":500.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}}],"cat":"Divers"},{"id":"c92","name":"Meringue française 2","yield":"","emoji":"🍬","hue":97,"image":null,"ingredients":[{"name":"Blanc d’œuf","qty":250.0,"unit":"g","price":0.00485},{"name":"Sucre semoule","qty":250.0,"unit":"g","price":0.00169,"ref":{"p":["Sucre semoule"]}},{"name":"Sucre glace","qty":250.0,"unit":"g","price":0.00266,"ref":{"p":["Sucre glace"]}}],"cat":"Divers"},{"id":"c93","name":"Meringue française au glucose atomisé","yield":"","emoji":"🍬","hue":107,"image":null,"ingredients":[{"name":"Blanc d’œuf","qty":250.0,"unit":"g","price":0.00485},{"name":"Glucose atomisé","qty":500.0,"unit":"g","price":0.00376,"ref":{"p":["Glucose"]}}],"cat":"Divers"},{"id":"c94","name":"Meringue italienne au sirop de glucose","yield":"","emoji":"🍬","hue":41,"image":null,"ingredients":[{"name":"Blanc d’œuf","qty":250.0,"unit":"g","price":0.00485},{"name":"Sirop de glucose","qty":500.0,"unit":"g","price":0.00376,"ref":{"p":["Glucose"]}}],"cat":"Divers"},{"id":"c95","name":"Pastillage","yield":"","emoji":"🍰","hue":343,"image":null,"ingredients":[{"name":"Sucre glace","qty":800.0,"unit":"g","price":0.00266,"ref":{"p":["Sucre glace"]}},{"name":"Eau","qty":35.0,"unit":"g","price":0.0},{"name":"Vinaigre blanc","qty":15.0,"unit":"g","price":0.0008,"ref":{"p":["Vinaigre blanc"]}},{"name":"Gélatine","qty":8.0,"unit":"g","price":0.035,"ref":{"p":["Gélatine (feuilles)"]}}],"cat":"Divers"}],"mer":[{"n":"Beaufort AOP","u":"kg","p":25.45},{"n":"Bethmale AOP","u":"kg","p":26.13},{"n":"beurre 250gr","u":"kg","p":8.03},{"n":"Beurre demi sel","u":"kg","p":11.4},{"n":"Beurre micropain","u":"kg","p":14.14},{"n":"Bleu brique","u":"kg","p":12.31},{"n":"Bleu d'auvergne AOP","u":"kg","p":10.01},{"n":"Bricks (10 feuilles)","u":"kg","p":1.08},{"n":"Brie AOP","u":"kg","p":12.47},{"n":"Brousse de brebis","u":"kg","p":6.93},{"n":"Cabecou ou Rocamadour","u":"kg","p":0.64},{"n":"Camembert AOP","u":"kg","p":2.04},{"n":"Cantal AOP","u":"kg","p":14.33},{"n":"Cantal salers","u":"kg","p":17.5},{"n":"Chaource AOP","u":"kg","p":7.51},{"n":"Cheddar fondu( ≈ 860g)","u":"kg","p":14.13},{"n":"Chèvre buchette past","u":"kg","p":2.75},{"n":"Comté AOP","u":"kg","p":15.69},{"n":"Crème anglaise","u":"kg","p":1.99},{"n":"Crème chantilly bombe 500g","u":"kg","p":7.72},{"n":"Crème épaisse","u":"kg","p":7.09},{"n":"Crème liquide 35%","u":"kg","p":5.75},{"n":"Danette chocolat / café","u":"kg","p":0.63},{"n":"Emmental bloc","u":"kg","p":6.89},{"n":"Emmental râpé","u":"kg","p":8.02},{"n":"Epoisses AOP 250g","u":"kg","p":5.21},{"n":"Faisselles 100g","u":"kg","p":9.57},{"n":"Féta 900gr (dés)","u":"kg","p":10.6},{"n":"Filo 18 feuilles (500g)","u":"kg","p":2.6},{"n":"Fourme d'ambert AOP","u":"kg","p":10.03},{"n":"Fromage blanc","u":"kg","p":14.55},{"n":"Gorgonzola","u":"kg","p":13.83},{"n":"Lait 1/2 écrémé -","u":"kg","p":0.92},{"n":"Lait entier","u":"kg","p":1.14},{"n":"Lait fermenté","u":"kg","p":1.8},{"n":"Levure boulangerie 40g","u":"pce","p":0.43},{"n":"Liegeois café","u":"kg","p":0.41},{"n":"Liegeois chocolat","u":"kg","p":0.41},{"n":"Margarine feuilletage","u":"kg","p":4.93},{"n":"Maroilles AOP 750g","u":"kg","p":13.66},{"n":"Mascarpone 500g","u":"kg","p":3.37},{"n":"Mimolette","u":"kg","p":10.62},{"n":"Mousse chocolat","u":"kg","p":0.25},{"n":"Mozzarella bille","u":"kg","p":12.96},{"n":"Mozzarella pain","u":"kg","p":8.73},{"n":"Oeufs","u":"pce 50g","p":0.22},{"n":"Oeufs de caille","u":"kg","p":0.16},{"n":"Oeufs extra-frais","u":"kg","p":0.72},{"n":"Oeufs jaunes pasteurisés","u":"kg","p":7.54},{"n":"Ossau iraty AOP","u":"kg","p":37.51},{"n":"Parmesan bloc","u":"kg","p":19.5},{"n":"Parmesan râpé 500g","u":"kg","p":10.2},{"n":"Philadelphia","u":"kg","p":20.07},{"n":"Pouligny st pierre 250g","u":"kg","p":7.35},{"n":"Raviole pâte (30 pièces)","u":"kg","p":3.3},{"n":"Reblochon 470g","u":"kg","p":11.45},{"n":"Ricotta","u":"kg","p":6.5},{"n":"Roquefort AOP","u":"kg","p":19.51},{"n":"Saint nectaire AOP","u":"kg","p":11.3},{"n":"Saint paulin","u":"kg","p":10.78},{"n":"Sainte maure AOP 250g","u":"kg","p":5.48},{"n":"Tagliatelles fraiches","u":"kg","p":4.29},{"n":"Tartare ail fines herbes X 32","u":"kg","p":7.96},{"n":"Tomme Pyrénées","u":"kg","p":16.27},{"n":"Valençay 220g","u":"kg","p":7.14},{"n":"Yaourts fruits","u":"kg","p":1.55},{"n":"Yaourts natures","u":"kg","p":0.98},{"n":"Yaourts vanille","u":"kg","p":2.23},{"n":"Coca cola","u":"kg","p":0.88},{"n":"Fanta","u":"kg","p":0.52},{"n":"Minute maid","u":"kg","p":0.9},{"n":"Nestea","u":"kg","p":0.78},{"n":"Orangina","u":"kg","p":0.67},{"n":"Perrier","u":"kg","p":0.59},{"n":"Sprite","u":"kg","p":0.73},{"n":"Bière","u":"kg","p":0.97},{"n":"Eaux de source","u":"kg","p":0.24},{"n":"Eaux de source","u":"kg","p":0.38},{"n":"Jus d'abricot","u":"kg","p":1.25},{"n":"Jus d'ananas","u":"kg","p":1.66},{"n":"Jus de pamplemousse","u":"kg","p":1.76},{"n":"Jus de pomme","u":"kg","p":1.6},{"n":"Jus de tomate","u":"kg","p":2.89},{"n":"Jus d'orange","u":"kg","p":1.99},{"n":"Pulco citron","u":"btl 70cl","p":3.96},{"n":"Armagnac modifié","u":"kg","p":10.06},{"n":"Calvados modifié","u":"kg","p":8.46},{"n":"Cognac modifié","u":"kg","p":12.89},{"n":"Grand-Marnier","u":"kg","p":25.64},{"n":"Kirsch","u":"kg","p":12.67},{"n":"Madère modifié","u":"kg","p":6.82},{"n":"Pastis","u":"kg","p":5.41},{"n":"Porto modifié","u":"kg","p":14.07},{"n":"Rhum pâtissier","u":"kg","p":5.64},{"n":"Vin blanc","u":"kg","p":14.18},{"n":"Vin rouge","u":"kg","p":14.13},{"n":"Abricots secs","u":"kg","p":27.21},{"n":"Abricots sirop 5/1","u":"kg","p":9.52},{"n":"Amandes effilées","u":"kg","p":11.11},{"n":"Amandes entières brutes","u":"kg","p":9.09},{"n":"Amandes hachées","u":"kg","p":9.4},{"n":"Amandes pâte","u":"kg","p":11.5},{"n":"Amandes poudre","u":"kg","p":8.78},{"n":"Ananas 4/4","u":"kg","p":6.05},{"n":"Bigarreaux confits rouges","u":"kg","p":9.91},{"n":"Bigarreaux confits verts","u":"kg","p":14.52},{"n":"Biscuits boudoirs","u":"kg","p":8.96},{"n":"Biscuits cuiller","u":"kg","p":26.65},{"n":"Cacao poudre","u":"kg","p":18.34},{"n":"Café extrait","u":"kg","p":6.27},{"n":"Carambar caramel","u":"kg","p":0.08},{"n":"Cerises amarena 4/4","u":"kg","p":11.93},{"n":"Cerises griottes sirop","u":"kg","p":7.03},{"n":"Chocolat bâtonnets chocolatine 300p","u":"kg","p":14.77},{"n":"Chocolat blanc","u":"kg","p":26.06},{"n":"Chocolat lait","u":"kg","p":19.93},{"n":"Chocolat noir 55%","u":"kg","p":17.07},{"n":"Chocolat noir 64%","u":"kg","p":24.49},{"n":"Chocolat noir 70%","u":"kg","p":29.19},{"n":"Chocolat paillette","u":"kg","p":13.32},{"n":"Chocolat poudre pdj","u":"kg","p":6.5},{"n":"Choux secs","u":"kg","p":10},{"n":"Citron écorce","u":"kg","p":17.63},{"n":"Coco râpée","u":"kg","p":7.43},{"n":"Colorant jaune","u":"kg","p":3.29},{"n":"Colorant rouge","u":"kg","p":3.29},{"n":"Colorant vert","u":"kg","p":3.29},{"n":"Dattes","u":"kg","p":6.79},{"n":"Dragées blanches","u":"kg","p":16.1},{"n":"Dragées couleurs","u":"kg","p":14.5},{"n":"Figues séchées 0.5Kg","u":"kg","p":8.05},{"n":"Fleur d'oranger","u":"kg","p":2.45},{"n":"Fondant blanc","u":"kg","p":4.42},{"n":"Fruits cocktail 5/1","u":"kg","p":9.61},{"n":"Fruits confits hachés","u":"kg","p":5.72},{"n":"Gélatine (feuilles)","u":"feuil 2g","p":0.07},{"n":"Gianduja","u":"kg","p":11.07},{"n":"Glucose","u":"kg","p":3.76},{"n":"Groseilles gelée","u":"kg","p":6.23},{"n":"Grué","u":"kg","p":5},{"n":"Isomalt","u":"kg","p":10.02},{"n":"Lait concentré non sucré","u":"kg","p":1.53},{"n":"Lait concentré sucré","u":"kg","p":3.13},{"n":"Lait écrémé en poudre 5Kg","u":"kg","p":8.69},{"n":"Leccithine","u":"kg","p":6.3},{"n":"Levure chimique","u":"kg","p":6.62},{"n":"Marrons crème 4/4","u":"kg","p":4.5},{"n":"Marrons entiers sous film 500g","u":"kg","p":7.99},{"n":"Marrons pâte 4/4","u":"kg","p":13.25},{"n":"Miel","u":"kg","p":6.97},{"n":"Miroir neutre","u":"kg","p":6.4},{"n":"Mycrio (beurre cacao)","u":"kg","p":45.52},{"n":"Nappage blond","u":"kg","p":2.98},{"n":"Noisettes entières","u":"kg","p":18.5},{"n":"Noisettes poudre","u":"kg","p":21.05},{"n":"Noix cerneaux 1er choix","u":"kg","p":8.74},{"n":"Nutella","u":"kg","p":5.95},{"n":"Oranges écorces","u":"kg","p":17.8},{"n":"Pailleté feuilletine","u":"kg","p":30.44},{"n":"Pain d'épice","u":"kg","p":1.29},{"n":"Pâte à glacer brune 5kg","u":"kg","p":7.07},{"n":"Pêches sirop 4/4","u":"kg","p":2.42},{"n":"Pectine","u":"kg","p":11},{"n":"Pistache pâte","u":"kg","p":32.05},{"n":"Pistaches émondées","u":"kg","p":35.5},{"n":"Poires mini 1/2","u":"kg","p":1.98},{"n":"Poires sirop 4/4","u":"kg","p":3.16},{"n":"Pommes compote 5/1","u":"kg","p":10.05},{"n":"Praliné (pâte)","u":"kg","p":12.75},{"n":"Pruneaux dénoyautés","u":"kg","p":9.19},{"n":"Raisins secs 1er choix","u":"kg","p":5.09},{"n":"Savarin sec (babas) 120p","u":"kg","p":27.98},{"n":"Sésame en grain","u":"kg","p":4.66},{"n":"Sorbitol","u":"kg","p":15},{"n":"Spéculoos 12g x250","u":"kg","p":27.78},{"n":"Sucre casson (grain)","u":"kg","p":2.5},{"n":"Sucre cassonade poudre","u":"kg","p":2.42},{"n":"Sucre dosette x 500","u":"kg","p":12.9},{"n":"Sucre glace","u":"kg","p":2.66},{"n":"Sucre inverti (trémoline)","u":"kg","p":2.45},{"n":"Sucre semoule","u":"kg","p":1.69},{"n":"Vanille gousse","u":"kg","p":33.39},{"n":"Vanille liquide art.","u":"kg","p":9.72},{"n":"Vermicelles choco barry","u":"kg","p":8.38},{"n":"Agar agar","u":"kg","p":47.64},{"n":"Airelles 4/4","u":"kg","p":6.8},{"n":"Anchois à l'huile 4/4","u":"kg","p":13.36},{"n":"Anis étoilé (badiane)","u":"kg","p":59.27},{"n":"Anis vert grains","u":"kg","p":9.6},{"n":"Baie rose 220g","u":"kg","p":11.82},{"n":"Béchamel sauce","u":"kg","p":6.12},{"n":"Blé entier pré-cuit","u":"kg","p":2.03},{"n":"Boulgour","u":"kg","p":8.78},{"n":"Cacahuètes salées","u":"kg","p":12.29},{"n":"Cannelle poudre 350g","u":"kg","p":3.53},{"n":"Cannelle tuyaux","u":"kg","p":16.63},{"n":"Câpres 4/4","u":"kg","p":3.49},{"n":"Cardamome","u":"kg","p":27.97},{"n":"Cêpes séchés 500g","u":"kg","p":15.85},{"n":"Champignons secs 500g","u":"kg","p":8.82},{"n":"Chapelure brune","u":"kg","p":2.2},{"n":"Chapelure Panko","u":"kg","p":12.98},{"n":"Chips 30g","u":"kg","p":0.12},{"n":"Choucroute 10kg","u":"kg","p":2.06},{"n":"Coquillettes","u":"kg","p":8.31},{"n":"Coriandre graines 280g","u":"kg","p":3.17},{"n":"Cornichons 4/4","u":"kg","p":2.21},{"n":"Crabe chair 4/4","u":"kg","p":15.6},{"n":"Cumin 400g","u":"kg","p":12.35},{"n":"Curcuma 400g","u":"kg","p":7.65},{"n":"Curry poudre 440g","u":"kg","p":6.71},{"n":"Escargots 4/4","u":"kg","p":11.25},{"n":"Farine pandoro","u":"kg","p":2.98},{"n":"Farine pois chiche","u":"kg","p":3.07},{"n":"Farine sarrasin","u":"kg","p":3.95},{"n":"Farine T45","u":"kg","p":0.96},{"n":"Farine T55","u":"kg","p":0.65},{"n":"Farine tempura","u":"kg","p":1.5},{"n":"Flageolets 5/1","u":"kg","p":6.57},{"n":"Fond blanc de volaille","u":"kg","p":9.97},{"n":"Fond brun clair 750g","u":"kg","p":10.98},{"n":"Fond brun lié","u":"kg","p":10.9},{"n":"Fond canard 600g","u":"kg","p":20.04},{"n":"Fond gibier 500g","u":"kg","p":14.02},{"n":"Fumet de poisson","u":"kg","p":12.41},{"n":"Gelée claire","u":"kg","p":16.21},{"n":"Girofle clou 165g","u":"kg","p":6.67},{"n":"Graisse (bombe)","u":"kg","p":3.9},{"n":"Haricots coco 5kg","u":"kg","p":11.97},{"n":"Haricots lingots 5kg","u":"kg","p":21.05},{"n":"Haricots rouges 5/1","u":"kg","p":5.39},{"n":"Haricots tarbais","u":"kg","p":17.8},{"n":"Huile colza","u":"kg","p":1.9},{"n":"Huile friture","u":"kg","p":2.83},{"n":"Huile mixte olive / végétale","u":"kg","p":3.96},{"n":"Huile noisette","u":"kg","p":10.01},{"n":"Huile noix","u":"kg","p":6.79},{"n":"Huile olive vierge","u":"kg","p":5.83},{"n":"Huile sésame","u":"kg","p":4.69},{"n":"Huile tournesol","u":"kg","p":2.12},{"n":"Ketchup dosette 10g x 500","u":"kg","p":16.31},{"n":"Ketchup flacon souple 342 ml","u":"kg","p":2.29},{"n":"Lait Amandes","u":"kg","p":3.13},{"n":"Lait coco 1/2","u":"kg","p":1.31},{"n":"Lentille corail","u":"kg","p":3.34},{"n":"Lentilles vertes","u":"kg","p":13.85},{"n":"Macaroni","u":"kg","p":7.29},{"n":"Maïs 4/4","u":"kg","p":2.32},{"n":"Maïzena 700g","u":"kg","p":4.09},{"n":"Mayonnaise 605gr","u":"kg","p":7.69},{"n":"Mayonnaise dose 0,20g","u":"kg","p":20.31},{"n":"Morilles sèches 250g","u":"kg","p":100},{"n":"Moutarde","u":"kg","p":2.46},{"n":"Moutarde ancienne","u":"kg","p":2.9},{"n":"Moutarde dosette","u":"kg","p":17.19},{"n":"Muscade rapée 430g","u":"kg","p":9.71},{"n":"Nori (feuilles) x10","u":"kg","p":12.01},{"n":"Olives noires dénoyautées 4/4","u":"kg","p":2.57},{"n":"Olives vertes dénoyautées 4/4","u":"kg","p":2.96},{"n":"Pain de mie 500g (14 tr)","u":"kg","p":1.84},{"n":"Palmier cœur 4/4","u":"kg","p":5.14},{"n":"Paprika 425g","u":"kg","p":6.96},{"n":"Pâtes coudes rayées 5Kg","u":"kg","p":6.97},{"n":"Patrelle arôme","u":"kg","p":10.7},{"n":"Pavot graines","u":"kg","p":5},{"n":"Pignons de pin","u":"kg","p":24.88},{"n":"Piment Cayenne 215g","u":"kg","p":5.18},{"n":"Piment espelette 50g","u":"kg","p":6.78},{"n":"Pois chiche 4/4","u":"kg","p":1.97},{"n":"Pois chiche secs","u":"kg","p":5.3},{"n":"Poivre dose x 2000","u":"kg","p":13.26},{"n":"Poivre en grains","u":"kg","p":7.06},{"n":"Poivre mignonette","u":"kg","p":14.86},{"n":"Poivre moulu","u":"kg","p":19.09},{"n":"Poivre vert 4/4","u":"kg","p":4.07},{"n":"Poivrons piquillos 3/1","u":"kg","p":12.38},{"n":"Polenta","u":"kg","p":2.12},{"n":"Pommes de terre fécule 5Kg","u":"kg","p":12.11},{"n":"Purée flocon 5kg","u":"kg","p":40.56},{"n":"Quinoa","u":"kg","p":5},{"n":"Risotto arborio","u":"kg","p":13.79},{"n":"Riz basmati","u":"kg","p":12.11},{"n":"Riz long","u":"kg","p":10.91},{"n":"Riz rond","u":"kg","p":8},{"n":"Safran 10g","u":"kg","p":39.16},{"n":"Sardine huile 3/1","u":"kg","p":15.65},{"n":"Sauce anglaise 150 ml","u":"kg","p":2.86},{"n":"Sauce barbercue 875 ml","u":"kg","p":7.21},{"n":"Sauce salade dose 500","u":"kg","p":16.46},{"n":"Sauce soja","u":"kg","p":10.8},{"n":"Seigle graines 500g","u":"kg","p":4.5},{"n":"Sel dose x 2000","u":"kg","p":5.03},{"n":"Sel fin","u":"kg","p":0.63},{"n":"Sel fleurs","u":"kg","p":21.19},{"n":"Sel gros","u":"kg","p":0.38},{"n":"Semoule couscous","u":"kg","p":5.97},{"n":"Semoule fine","u":"kg","p":0.92},{"n":"Spaghetti","u":"kg","p":0.98},{"n":"Spigol afral 100g","u":"kg","p":21.85},{"n":"Tabasco","u":"kg","p":2.8},{"n":"Taboule 5/1","u":"kg","p":9.04},{"n":"Tahin","u":"kg","p":14.62},{"n":"Tandoori mélange 240g","u":"kg","p":9.24},{"n":"Thon au naturel 4/4","u":"kg","p":5.95},{"n":"Tomates concassées 5/1","u":"kg","p":5.19},{"n":"Tomates concentré 4/4","u":"kg","p":3.2},{"n":"Tomates séchées 1Kg","u":"kg","p":8.75},{"n":"Tortilla de blé x18","u":"kg","p":4.5},{"n":"Tortis tomates/épinard","u":"kg","p":5.93},{"n":"Trompette de la mort 500g","u":"kg","p":28.7},{"n":"Vinaigre balsamique","u":"kg","p":8.59},{"n":"Vinaigre blanc","u":"kg","p":0.8},{"n":"Vinaigre cidre","u":"kg","p":2.42},{"n":"Vinaigre vin","u":"kg","p":1.09},{"n":"Vinaigre xérès","u":"kg","p":4.4},{"n":"Abricot purée","u":"kg","p":13.92},{"n":"Ananas purée","u":"kg","p":6.8},{"n":"Cerise purée","u":"kg","p":9.91},{"n":"Citron purée","u":"kg","p":8.9},{"n":"Coco purée","u":"kg","p":10.93},{"n":"Figue purée","u":"kg","p":6.9},{"n":"Fraise purée","u":"kg","p":8.67},{"n":"Framboise purée","u":"kg","p":9.4},{"n":"Fruits exotiques purée","u":"kg","p":7.9},{"n":"Fruits rouges purée -","u":"kg","p":10.89},{"n":"Mandarine purée","u":"kg","p":7.88},{"n":"Mangue purée -","u":"kg","p":8.58},{"n":"Marron purée","u":"kg","p":19.55},{"n":"Myrtille purée","u":"kg","p":10.06},{"n":"Orange purée","u":"kg","p":11.03},{"n":"Pamplemousse purée","u":"kg","p":9.33},{"n":"Passion purée","u":"kg","p":17.02},{"n":"Poire purée","u":"kg","p":7.44},{"n":"Pomme verte purée","u":"kg","p":5.31},{"n":"Yuzu purée","u":"kg","p":45},{"n":"Artichaut (fond)","u":"kg","p":6.99},{"n":"Asperge verte","u":"kg","p":6.5},{"n":"Carotte rondelles","u":"kg","p":2.49},{"n":"Cèpes","u":"kg","p":8.5},{"n":"Cerf sauté (civet)","u":"kg","p":11},{"n":"Chocolatine -","u":"kg","p":0.29},{"n":"Chocolatine mini x160 -","u":"kg","p":46.94},{"n":"Cordon bleu 125g","u":"kg","p":10.25},{"n":"Courgette rondelles","u":"kg","p":3.66},{"n":"Crevettes 60/80","u":"kg","p":13.09},{"n":"Crevettes décortiquées","u":"kg","p":15.17},{"n":"Croissant -","u":"kg","p":0.38},{"n":"Croissant mini x160 -","u":"kg","p":40.57},{"n":"Encornet tube 20/40","u":"kg","p":12.6},{"n":"Epinard branches -","u":"kg","p":2.75},{"n":"Feuilletage beurre (plaque)","u":"kg","p":4.96},{"n":"Framboise","u":"kg","p":8.6},{"n":"Framboise brisures","u":"kg","p":12.66},{"n":"Framboise mecker","u":"kg","p":4.56},{"n":"Friand comté","u":"kg","p":0.25},{"n":"Frites 10/10 -","u":"kg","p":1.4},{"n":"Fruits de mer cocktail","u":"kg","p":12.6},{"n":"Fruits rouges","u":"kg","p":5.95},{"n":"Gambas","u":"kg","p":20.17},{"n":"Gauffres bruxelloise","u":"kg","p":0.52},{"n":"Génoise plaque pâtissière","u":"kg","p":1.41},{"n":"Girolles","u":"kg","p":12.99},{"n":"Glace vanille 2.5L -","u":"kg","p":8.13},{"n":"Haricot vert -","u":"kg","p":3.73},{"n":"Légumes brunoise -","u":"kg","p":2.98},{"n":"Lotte queue 400g","u":"kg","p":19.3},{"n":"Macédoine","u":"kg","p":1.65},{"n":"Moules décortiquées","u":"kg","p":11.47},{"n":"Myrtille","u":"kg","p":9.02},{"n":"Oeufs blancs","u":"kg","p":4.85},{"n":"Oignons émincés","u":"kg","p":2.07},{"n":"Oignons grelots","u":"kg","p":3.76},{"n":"Pain assort rest 40g (35 x3) -","u":"kg","p":11.6},{"n":"Pain burger","u":"kg","p":0.33},{"n":"Pain ciabatta 160g (44p) -","u":"kg","p":18.72},{"n":"Pain mini baguette céréale 50g (80p) -","u":"kg","p":25.97},{"n":"Pain blanc petit self 40g (130p) -","u":"kg","p":11.62},{"n":"Pain raisins mini x150","u":"kg","p":28.67},{"n":"Pain sandwich 140g","u":"kg","p":0.34},{"n":"Panini pré-marqué 110g (64p) -","u":"kg","p":0.42},{"n":"Petits fours saveurs salés","u":"kg","p":35.63},{"n":"Petits fours sucrés","u":"kg","p":34.5},{"n":"Petits pois très fins -","u":"kg","p":6.29},{"n":"Pétoncles","u":"kg","p":23.46},{"n":"Pois gourmand","u":"kg","p":5.58},{"n":"Poivron rouge émincé -","u":"kg","p":3.23},{"n":"Pomme duchesse","u":"kg","p":1.8},{"n":"Ris de veau","u":"kg","p":16.5},{"n":"Rouget (filet)","u":"kg","p":13.5},{"n":"Saint-jacques (noix)","u":"kg","p":22.99},{"n":"Steaks hachés","u":"kg","p":16},{"n":"Tarlette sucrée Ø 10","u":"kg","p":0.5},{"n":"Tarte abricot Ø23","u":"kg","p":8.08},{"n":"Tarte pommes cuite Ø24","u":"kg","p":5.96},{"n":"Tarte salée (fond)","u":"kg","p":3.25},{"n":"Amandes","u":"kg","p":2.64},{"n":"Anguille fumée","u":"kg","p":53.99},{"n":"Arêtes et têtes","u":"kg","p":1.35},{"n":"Bar 500g","u":"kg","p":5.3},{"n":"Bigorneaux crus","u":"kg","p":11.9},{"n":"Brosme filet","u":"kg","p":10},{"n":"Bulots crus","u":"kg","p":9.9},{"n":"Bulots cuits","u":"kg","p":10.95},{"n":"Cabillaud E/V","u":"kg","p":13},{"n":"Cabillaud filet","u":"kg","p":14.9},{"n":"Carrelets 600g","u":"kg","p":4.45},{"n":"Coques moyennes","u":"kg","p":9.9},{"n":"Couteaux","u":"kg","p":8.8},{"n":"Crabes verts","u":"kg","p":7.9},{"n":"Crevettes 40/60","u":"kg","p":7.99},{"n":"Daurade 400 / 600gr","u":"kg","p":10.45},{"n":"Encornets moyens","u":"kg","p":8.95},{"n":"Encre de seiche","u":"kg","p":11.81},{"n":"Haddock fumé","u":"kg","p":23.95},{"n":"Homard 500g","u":"kg","p":17},{"n":"Huîtres fines claires n°3","u":"kg","p":29.95},{"n":"Huîtres spéciales","u":"kg","p":7.2},{"n":"Julienne filet","u":"kg","p":12.3},{"n":"Langoustines 20/30","u":"kg","p":13.3},{"n":"Lieu noir filet","u":"kg","p":11.5},{"n":"Limandes 300g","u":"kg","p":3.6},{"n":"Lotte queue 800g","u":"kg","p":17.5},{"n":"Maquereaux 200g","u":"kg","p":6.99},{"n":"Merlan 400g","u":"kg","p":2.98},{"n":"Merlan filet","u":"kg","p":10.5},{"n":"Merlu 800 / 1000","u":"kg","p":8},{"n":"Morue salée filet","u":"kg","p":15.99},{"n":"Moules Bouchot","u":"kg","p":4.75},{"n":"Moules Espagne","u":"kg","p":2.99},{"n":"Oeufs de lump 100g","u":"kg","p":2.97},{"n":"Oeufs de truite 80g","u":"kg","p":10.15},{"n":"Palourde","u":"kg","p":17.9},{"n":"Poulpe","u":"kg","p":11.99},{"n":"Rougets 100g","u":"kg","p":1.59},{"n":"Sardines","u":"kg","p":3.6},{"n":"Saumon 3/4","u":"kg","p":13.53},{"n":"Saumon 3/4 label rouge","u":"kg","p":12.99},{"n":"Saumon filet","u":"kg","p":14.99},{"n":"Saumon fumé entier","u":"kg","p":32.75},{"n":"Saumon fumé tranché","u":"kg","p":29.6},{"n":"Sole 220g","u":"kg","p":5.63},{"n":"Soupe divers poissons","u":"kg","p":6.9},{"n":"Surimi 1Kg","u":"kg","p":7.99},{"n":"Thon longe","u":"kg","p":20},{"n":"Tourteaux crus 400 / 600","u":"kg","p":4.5},{"n":"Truite rose 600g","u":"kg","p":8.13},{"n":"Truite vid. 250g","u":"kg","p":2.52},{"n":"Turbots pièce 800g","u":"kg","p":14.8},{"n":"Aiguillette","u":"kg","p":6.12},{"n":"Bavette","u":"kg","p":24.5},{"n":"Collier","u":"kg","p":6.5},{"n":"Côte 800g / 1Kg","u":"kg","p":20.8},{"n":"Entrecôte","u":"kg","p":34.5},{"n":"Faux filet","u":"kg","p":20.5},{"n":"Filet","u":"kg","p":22.8},{"n":"Gîte","u":"kg","p":7.8},{"n":"Joue","u":"kg","p":12.8},{"n":"Maigre bœuf (pour clarification)","u":"kg","p":7.8},{"n":"Noix","u":"kg","p":12.1},{"n":"Onglet","u":"kg","p":14},{"n":"Paleron","u":"kg","p":16.5},{"n":"Rôti noix","u":"kg","p":29.8},{"n":"Rumsteack","u":"kg","p":24.5},{"n":"Semelle (rond de gîte)","u":"kg","p":9.5},{"n":"Steak haché 150gr (livraison mardi)","u":"kg","p":1.48},{"n":"Viande à tartare (à hacher)","u":"kg","p":8.8},{"n":"Carré 4 côtes","u":"kg","p":10.8},{"n":"Collet","u":"kg","p":21.5},{"n":"Côte 220g","u":"kg","p":2.96},{"n":"Epaule","u":"kg","p":22},{"n":"Filet","u":"kg","p":28},{"n":"Jarret","u":"kg","p":8},{"n":"Longe avec os race à viande","u":"kg","p":11.2},{"n":"Longe désossée","u":"kg","p":14.5},{"n":"Noix pâtissière","u":"kg","p":14.5},{"n":"Osso-bucco","u":"kg","p":8.8},{"n":"Poitrine veau os","u":"kg","p":9.2},{"n":"Rôti noix","u":"kg","p":13.2},{"n":"Sauté découpe","u":"kg","p":11.3},{"n":"Tendron","u":"kg","p":9.2},{"n":"Agneau entier","u":"kg","p":189.05},{"n":"Carré 6 côtes","u":"kg","p":31.5},{"n":"Collier","u":"kg","p":9.5},{"n":"Côtes","u":"kg","p":4.78},{"n":"Epaule avec os","u":"kg","p":15},{"n":"Epaule sans os","u":"kg","p":25.32},{"n":"Gigot avec os","u":"kg","p":13.5},{"n":"Navarrin avec os (sauté)","u":"kg","p":10.6},{"n":"Navarrin sans os (sauté)","u":"kg","p":28.08},{"n":"Selle avec os","u":"kg","p":11.27},{"n":"Selle désossée","u":"kg","p":16.95},{"n":"Souris","u":"kg","p":4.48},{"n":"Cervelle d'agneau","u":"kg","p":0.7},{"n":"Cervelle de veau","u":"kg","p":1.5},{"n":"Foie de veau","u":"kg","p":22},{"n":"Foie jeune bovin","u":"kg","p":3.5},{"n":"Os à moelle","u":"kg","p":3.5},{"n":"Os de bœuf","u":"kg","p":3.5},{"n":"Os de veau","u":"kg","p":3.5},{"n":"Pied de veau","u":"kg","p":3.8},{"n":"Ris de veau","u":"kg","p":22.8},{"n":"Rognons d'agneau","u":"kg","p":1.65},{"n":"Rognons de veau","u":"kg","p":13.5},{"n":"Tête de veau capeline","u":"kg","p":6.5},{"n":"Andouille","u":"kg","p":6},{"n":"Andouille Guémené","u":"kg","p":21.5},{"n":"Andouillette","u":"kg","p":2.13},{"n":"Barde","u":"kg","p":7.8},{"n":"Boudin oignon","u":"kg","p":6.1},{"n":"Boudin viande","u":"kg","p":9},{"n":"Boyau chaudin","u":"kg","p":8.5},{"n":"Boyau saucisse","u":"kg","p":8.5},{"n":"Carré porc 4 côtes","u":"kg","p":13.24},{"n":"Chair à saucisse","u":"kg","p":7.9},{"n":"Chipolatas","u":"kg","p":1.06},{"n":"Chorizo doux","u":"kg","p":19.5},{"n":"Chorizo piquant","u":"kg","p":19.5},{"n":"Chorizo tranché 10 tr","u":"kg","p":3.58},{"n":"Côtes porc","u":"kg","p":4.9},{"n":"Couennes","u":"kg","p":4.9},{"n":"Crêpine de porc","u":"kg","p":5.95},{"n":"Echine avec os","u":"kg","p":3.9},{"n":"Echine désossée","u":"kg","p":8.8},{"n":"Filet mignon","u":"kg","p":11.8},{"n":"Gorge","u":"kg","p":4.6},{"n":"Jambon blanc sup.","u":"kg","p":79.97},{"n":"Jambon blanc tranché 20 tr","u":"kg","p":8.8},{"n":"Jambon pays os","u":"kg","p":87.79},{"n":"Jambon pays s/os","u":"kg","p":14.4},{"n":"Jambon sec tranche 20 tr","u":"kg","p":11.9},{"n":"Jarret frais","u":"kg","p":4.1},{"n":"Lard gras","u":"kg","p":5.4},{"n":"Lard gras Colonnata","u":"kg","p":43.5},{"n":"Longe avec os","u":"kg","p":3.75},{"n":"Longe sans os","u":"kg","p":8.85},{"n":"Maigre","u":"kg","p":3.35},{"n":"Merguez","u":"kg","p":0.75},{"n":"Mortadelle","u":"kg","p":41.89},{"n":"Mortadelle tranchée 10 Tr","u":"kg","p":7.3},{"n":"Mousse foie porc","u":"kg","p":7.9},{"n":"Pâté de campagne","u":"kg","p":10.8},{"n":"Pied de porc","u":"kg","p":6.5},{"n":"Poitrine fraîche sans os","u":"kg","p":10.5},{"n":"Poitrine fumée","u":"kg","p":10.5},{"n":"Poitrine salée plate","u":"kg","p":13.8},{"n":"Porcelet entier 8 kg","u":"kg","p":45.6},{"n":"Rillettes porc","u":"kg","p":11.4},{"n":"Rosette","u":"kg","p":11.8},{"n":"Rosette tranche","u":"kg","p":26.8},{"n":"Saindoux","u":"kg","p":14.5},{"n":"Sang frais","u":"kg","p":2.5},{"n":"Saucisse fraîche","u":"kg","p":8.9},{"n":"Saucisse francfort","u":"kg","p":0.87},{"n":"Saucisse fumée 0,120","u":"kg","p":14.5},{"n":"Saucisse Strasbourg","u":"kg","p":13.5},{"n":"Saucisson à l'ail","u":"kg","p":9.95},{"n":"Saucisson sec","u":"kg","p":20},{"n":"Sauté de porc","u":"kg","p":8.95},{"n":"Caille","u":"kg","p":14.9},{"n":"Canard carcasse","u":"kg","p":3.4},{"n":"Canard coeurs","u":"kg","p":6.2},{"n":"Canard confit cuisse","u":"kg","p":3.25},{"n":"Canard confit manchon","u":"kg","p":0.9},{"n":"Canard foie gras","u":"kg","p":38},{"n":"Canard foie gras cuit","u":"kg","p":52},{"n":"Canard foie gras IGP","u":"kg","p":43},{"n":"Canard friton","u":"kg","p":28.5},{"n":"Canard graisse","u":"kg","p":4.33},{"n":"Canard gras","u":"kg","p":35.36},{"n":"Canard magret 350g","u":"kg","p":19.5},{"n":"Canard magret séché","u":"kg","p":9.8},{"n":"Canard mousse","u":"kg","p":9.4},{"n":"Canard rillette","u":"kg","p":12.5},{"n":"Canette cuisse 250g","u":"kg","p":9.2},{"n":"Canette eff 1.8 kg","u":"kg","p":13.69},{"n":"Canette filet 200g","u":"kg","p":3.61},{"n":"Canette PAC 1,4 kg","u":"kg","p":7.8},{"n":"Carcasses volaille","u":"kg","p":2.5},{"n":"Coquelet PAC","u":"kg","p":7.8},{"n":"Cou farci au foie gras 300g","u":"kg","p":14.5},{"n":"Dinde (sauté)","u":"kg","p":8.2},{"n":"Dinde bloc","u":"kg","p":11},{"n":"Dinde cuisse 500g","u":"kg","p":3.85},{"n":"Dinde escalope","u":"kg","p":10.59},{"n":"Lapin 1,2 kg","u":"kg","p":9.9},{"n":"Lapin cuisse","u":"kg","p":3.9},{"n":"Lapin foie","u":"kg","p":10.3},{"n":"Lapin râble 400g","u":"kg","p":15.5},{"n":"Pigeon effilé 500g","u":"kg","p":9.89},{"n":"Pintade 1,4 kg","u":"kg","p":9.04},{"n":"Poule 1,6 kg","u":"kg","p":5.25},{"n":"Poulet aileron","u":"kg","p":2.95},{"n":"Poulet cuisse 220g","u":"kg","p":5.2},{"n":"Poulet eff 1,4 kg","u":"kg","p":14.36},{"n":"Poulet filet","u":"kg","p":9.3},{"n":"Poulet PAC label rouge1 kg","u":"kg","p":6.2},{"n":"Volaille foie","u":"kg","p":4.2},{"n":"Volaille gésiers confits","u":"kg","p":22.5},{"n":"Alfalfa germe 0,100","u":"kg","p":1.95},{"n":"Aneth","u":"kg","p":0.85},{"n":"Basilic","u":"kg","p":0.95},{"n":"Betterave germe 0,100","u":"kg","p":3.95},{"n":"Bouquet garni","u":"kg","p":0.9},{"n":"Cerfeuil","u":"kg","p":0.85},{"n":"Ciboulette","u":"kg","p":0.85},{"n":"Coriandre","u":"kg","p":0.8},{"n":"Estragon","u":"kg","p":0.85},{"n":"Fleur fraîche 0,100","u":"kg","p":9.99},{"n":"Menthe","u":"kg","p":0.85},{"n":"Origan / marjolaine","u":"kg","p":0.95},{"n":"Persil frisée","u":"kg","p":0.85},{"n":"Persil Plat","u":"kg","p":0.75},{"n":"Romarin","u":"kg","p":0.85},{"n":"Sauge","u":"kg","p":0.85},{"n":"Verveine","u":"kg","p":0.85},{"n":"Ail violet","u":"kg","p":6.9},{"n":"Artichaut bouquet x 5 pièces","u":"kg","p":2.2},{"n":"Asperge blanche","u":"kg","p":13.95},{"n":"Asperge verte","u":"kg","p":5.95},{"n":"Aubergine","u":"kg","p":1.55},{"n":"Avocat","u":"kg","p":0.95},{"n":"Betterave chioggia","u":"kg","p":1.16},{"n":"Betterave crue","u":"kg","p":2.15},{"n":"Betterave cuite 500g","u":"kg","p":1.98},{"n":"Brocoli","u":"kg","p":3},{"n":"Butternut","u":"kg","p":1.5},{"n":"Carotte","u":"kg","p":1.25},{"n":"Carotte fane","u":"kg","p":2.1},{"n":"Carotte mini","u":"kg","p":5.95},{"n":"Céleri rave","u":"kg","p":1.9},{"n":"Céleri branche","u":"kg","p":1.9},{"n":"Cêpe extra","u":"kg","p":19.99},{"n":"Cerfeuil tubéreux","u":"kg","p":15.95},{"n":"Champignon Paris","u":"kg","p":3.49},{"n":"Chou Bruxelles","u":"kg","p":2.4},{"n":"Chou chinois","u":"kg","p":3.45},{"n":"Chou fleurs","u":"kg","p":1.9},{"n":"Chou kale","u":"kg","p":3.89},{"n":"Chou Romanesco","u":"kg","p":3.49},{"n":"Chou rouge","u":"kg","p":2.3},{"n":"Chou vert","u":"kg","p":2.49},{"n":"Citrouille ou potiron","u":"kg","p":0.95},{"n":"Concombre","u":"kg","p":0.85},{"n":"Courgette","u":"kg","p":1.6},{"n":"Crosne","u":"kg","p":22.95},{"n":"Echalote","u":"kg","p":1.9},{"n":"Endive","u":"kg","p":1.9},{"n":"Endive rouge","u":"kg","p":2},{"n":"Epinard","u":"kg","p":2.75},{"n":"Epinard pousse","u":"kg","p":7.99},{"n":"Fenouil","u":"kg","p":3.2},{"n":"Fenouil mini","u":"kg","p":5.6},{"n":"Feuille chêne rouge","u":"kg","p":0.99},{"n":"Feuille chêne verte","u":"kg","p":0.99},{"n":"Fève fraîche","u":"kg","p":3.49},{"n":"Frisée","u":"kg","p":2.79},{"n":"Gingembre","u":"kg","p":6.95},{"n":"Girolle","u":"kg","p":19.99},{"n":"Laitue","u":"kg","p":1.25},{"n":"Lolo rossa","u":"kg","p":0.69},{"n":"Mâche 200g","u":"kg","p":1.75},{"n":"Melon jaune x 1,500","u":"kg","p":2.9},{"n":"Melon vert x 1,500","u":"kg","p":4.5},{"n":"Melon x 0,800","u":"kg","p":2.75},{"n":"Mesclum","u":"kg","p":6.5},{"n":"Navet long","u":"kg","p":2.1},{"n":"Navet mini","u":"kg","p":9.9},{"n":"Navet rond","u":"kg","p":2.3},{"n":"Oignon grelot sec","u":"kg","p":2.25},{"n":"Oignon gros","u":"kg","p":0.75},{"n":"Oignon nouveau blanc petit","u":"kg","p":1.8},{"n":"Oignon rouge","u":"kg","p":1.45},{"n":"Panais","u":"kg","p":2.15},{"n":"Patate douce","u":"kg","p":1.8},{"n":"PDT bintje","u":"kg","p":0.75},{"n":"PDT grenaille","u":"kg","p":1.95},{"n":"PDT nouvelle","u":"kg","p":0.7},{"n":"PDT vitelote","u":"kg","p":3.99},{"n":"Petit pois frais","u":"kg","p":7.95},{"n":"Piment oiseau","u":"kg","p":3.5},{"n":"Pleurote","u":"kg","p":8.95},{"n":"Poireau","u":"kg","p":2.1},{"n":"Poireau mini","u":"kg","p":11.25},{"n":"Poivron jaune","u":"kg","p":3.2},{"n":"Poivron rouge","u":"kg","p":2.15},{"n":"Poivron vert","u":"kg","p":2.15},{"n":"Potimarron x 2,000","u":"kg","p":1.5},{"n":"Radis long","u":"kg","p":1.4},{"n":"Radis noir","u":"kg","p":1.75},{"n":"Radis rond","u":"kg","p":1.3},{"n":"Roquette","u":"kg","p":6.75},{"n":"Rutabaga","u":"kg","p":1.99},{"n":"Salsifi","u":"kg","p":5.95},{"n":"Shitake","u":"kg","p":11.5},{"n":"Soja pousse","u":"kg","p":4.95},{"n":"Sucrine mini x3","u":"kg","p":1.75},{"n":"Tomate 57","u":"kg","p":1.6},{"n":"Tomate cerise 250g","u":"kg","p":1.15},{"n":"Tomate cocktail grappe Ø 4cm","u":"kg","p":3.95},{"n":"Topinambour","u":"kg","p":2.99},{"n":"Abricot","u":"kg","p":4.3},{"n":"Ananas","u":"kg","p":2.3},{"n":"Banane","u":"kg","p":1.99},{"n":"Carambole","u":"kg","p":2.49},{"n":"Cerise","u":"kg","p":7.95},{"n":"Citron confit","u":"kg","p":3.49},{"n":"Citron jaune","u":"kg","p":2.3},{"n":"Citron vert","u":"kg","p":2.95},{"n":"Citronnelle botte","u":"kg","p":1.8},{"n":"Clémentine","u":"kg","p":2},{"n":"Combawa","u":"kg","p":5},{"n":"Figue violette","u":"kg","p":4.95},{"n":"Fraise","u":"kg","p":4.95},{"n":"Framboise 125g","u":"kg","p":1.95},{"n":"Fruit de la passion","u":"kg","p":1.3},{"n":"Goyave","u":"kg","p":12.57},{"n":"Grenade","u":"kg","p":1.6},{"n":"Groseille 125g","u":"kg","p":5.7},{"n":"kiwi jaune","u":"kg","p":0.99},{"n":"Kiwi vert","u":"kg","p":0.45},{"n":"Kumquat","u":"kg","p":11.43},{"n":"Lytchee","u":"kg","p":17.9},{"n":"Mangoustan","u":"kg","p":16.86},{"n":"Mangue","u":"kg","p":9.95},{"n":"Mûre 125g","u":"kg","p":3.95},{"n":"Myrtille 125g","u":"kg","p":2.95},{"n":"Nectarine","u":"kg","p":2.2},{"n":"Orange","u":"kg","p":1.65},{"n":"Orange sanguine","u":"kg","p":3.95},{"n":"Pamplemousse","u":"kg","p":0.69},{"n":"Papaye x 0,400","u":"kg","p":6.6},{"n":"Pastéque x 3,000","u":"kg","p":2.2},{"n":"Pêche","u":"kg","p":2.3},{"n":"Physalis 0,100","u":"kg","p":1.85},{"n":"Poire Williams","u":"kg","p":2.7},{"n":"Pomme Golden","u":"kg","p":1.55},{"n":"Pomme Granny","u":"kg","p":2.35},{"n":"Pomme Red","u":"kg","p":1.6},{"n":"Prune","u":"kg","p":3.5},{"n":"Raisin blanc Italia","u":"kg","p":3.4},{"n":"Raisin Chasselas","u":"kg","p":5.71},{"n":"Raisin Muscat","u":"kg","p":3.99},{"n":"Raisin noir","u":"kg","p":2.9},{"n":"Ramboutant","u":"kg","p":14},{"n":"Rhubarbe","u":"kg","p":4.95},{"n":"Eau robinet","u":"kg","p":0.1}]}</script>
+<datalist id="merList"></datalist>
+<datalist id="catList"></datalist>
+<script>
+/* =====================================================================
+   LE COMPTOIR — calculateur d’ingrédients
+   ===================================================================== */
+'use strict';
+const PUBLIC = true;
+const TEMPLATE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const $ = s => document.querySelector(s);
+const LS_U = 'comptoir.units.v1', LS_F = 'comptoir.fiche.v1', LS_S = 'comptoir.students.v1', LS_C = 'comptoir.carte.v1', LS_M = 'comptoir.margin.v1';
+let students = 1, curCat = '', carte = [], marginOn = false, marginPct = 5, fiche = {trainer:'',klass:'',date:'',place:'',hours:['','','','','']};
+let MER = [], dirty = false, SET = {storeEmail:''};
+const UNITS = ['g']; // Les quantités des ingrédients sont saisies exclusivement en grammes.
+
+const SEED = [
+ {id:'r1',name:'Biscuits sablés au beurre',yield:'12 biscuits',emoji:'🍪',hue:38,image:null,ingredients:[
+   {name:'Farine',qty:200,unit:'g',price:0.0012},{name:'Beurre',qty:100,unit:'g',price:0.0065},
+   {name:'Sucre en poudre',qty:100,unit:'g',price:0.0011},{name:'Œuf',qty:1,unit:'pièce',price:0.55},
+   {name:'Gousse de vanille',qty:1,unit:'pièce',price:1.2},{name:'Sel fin',qty:2,unit:'g',price:0.001}]},
+ {id:'r2',name:'Coquilles de Madeleine',yield:'12 madeleines',emoji:'🧁',hue:24,image:null,ingredients:[
+   {name:'Farine',qty:150,unit:'g',price:0.0012},{name:'Sucre en poudre',qty:100,unit:'g',price:0.0011},
+   {name:'Beurre',qty:125,unit:'g',price:0.0065},{name:'Œuf',qty:2,unit:'pièce',price:0.55},
+   {name:'Citron',qty:1,unit:'pièce',price:0.8},{name:'Bicarbonate',qty:3,unit:'g',price:0.004}]},
+ {id:'r3',name:'Cookies pépites de chocolat',yield:'8 cookies',emoji:'🍫',hue:12,image:null,ingredients:[
+   {name:'Farine',qty:100,unit:'g',price:0.0012},{name:'Beurre',qty:80,unit:'g',price:0.0065},
+   {name:'Sucre en poudre',qty:70,unit:'g',price:0.0011},{name:'Œuf',qty:1,unit:'pièce',price:0.55},
+   {name:'Chocolat noir 70 %',qty:60,unit:'g',price:0.02},{name:'Cacao en poudre',qty:10,unit:'g',price:0.022}]},
+ {id:'r4',name:'Flans vanille de la maison',yield:'6 flans',emoji:'🍮',hue:50,image:null,ingredients:[
+   {name:'Farine',qty:50,unit:'g',price:0.0012},{name:'Beurre',qty:40,unit:'g',price:0.0065},
+   {name:'Sucre en poudre',qty:60,unit:'g',price:0.0011},{name:'Œuf',qty:3,unit:'pièce',price:0.55},
+   {name:'Crème liquide 30 %',qty:250,unit:'ml',price:0.0045},{name:'Gousse de vanille',qty:2,unit:'pièce',price:1.2}]}
+];
+
+let recipes, units, lastCalc = null, editingId = null, draft = null, shownTotal = 0, calcBusy = false;
+
+function load(){
+  try{ const d = JSON.parse(document.getElementById('data').textContent); recipes = d.recipes; MER = d.mer || []; SET = Object.assign({storeEmail:''}, d.settings || {}); }catch(e){ recipes = null; }
+  if(!PUBLIC){ try{ const dr = JSON.parse(localStorage.getItem('comptoir.draft.v1')); if(dr && Array.isArray(dr.recipes) && dr.recipes.length){ recipes = dr.recipes; MER = dr.mer || MER; SET = Object.assign(SET, dr.settings || {}); } }catch(e){} }
+  if(!Array.isArray(recipes) || !recipes.length) recipes = JSON.parse(JSON.stringify(SEED));
+  try{ units = JSON.parse(localStorage.getItem(LS_U)) || {}; }catch(e){ units = {}; }
+  recipes.forEach(r => { if(!(r.id in units)) units[r.id] = 0; });
+  try{ students = Math.max(1, parseInt(localStorage.getItem(LS_S)) || 1); }catch(e){}
+  try{ Object.assign(fiche, JSON.parse(localStorage.getItem(LS_F)) || {}); }catch(e){}
+  try{ const c = JSON.parse(localStorage.getItem(LS_C)); if(Array.isArray(c)) carte = c; }catch(e){}
+  try{ const g = JSON.parse(localStorage.getItem(LS_M)); if(g){ marginOn = !!g.on; marginPct = g.pct || 5; } }catch(e){}
+  refreshLists();
+}
+const persistR = () => { dirty = true; try{ localStorage.setItem('comptoir.draft.v1', JSON.stringify({recipes, mer: MER, settings: SET})); }catch(e){} const b = document.getElementById('pubBtn'); if(b){ b.classList.add('primary'); document.getElementById('pubMsg').textContent = 'Modifications non exportées : exportez le site pour que les autres les voient.'; } };
+function perKg(m){
+  if(m.u === 'kg') return m.p;
+  const g = m.u.match(/(\d+(?:[.,]\d+)?)\s*g\b/) || m.n.match(/(\d+(?:[.,]\d+)?)\s*g\b/);
+  if(g) return m.p / (parseFloat(g[1].replace(',','.'))/1000);
+  // Un volume (cl/ml) n'est pas assimilé à une masse : la densité doit être connue.
+  return null;
+}
+const findMer = n => MER.find(x => x.n.toLowerCase() === String(n).trim().toLowerCase());
+const UF = {g:1/1000, kg:1, mg:1/1e6, ml:1/1000, l:1, cl:1/100};
+function priceFromRef(ref, unit){
+  if(!ref || !ref.p) return null;
+  const ms = ref.p.map(findMer).filter(Boolean); if(!ms.length) return null;
+  if(unit === 'pièce') return ms[0].u !== 'kg' ? ms[0].p : null;
+  // Une référence produit doit pointer vers un seul produit tarifé.
+  // Faire la moyenne de plusieurs produits (ex. noix + noisettes) fausse le coût.
+  if(ms.length !== 1 || UF[unit] === undefined) return null;
+  const kgPrice = perKg(ms[0]); if(kgPrice == null) return null;
+  return Math.round(kgPrice * (ref.f||1) * UF[unit] * 1e6) / 1e6;
+}
+function merPrice(prod, unit){
+  const m = findMer(prod); if(!m) return null;
+  for(const u of [unit, 'pièce', 'g']){ const v = priceFromRef({p:[m.n]}, u); if(v != null) return {price: v, unit: u}; }
+  return null;
+}
+function publishSite(){
+  const msg = document.getElementById('pubMsg');
+  const json = JSON.stringify({recipes, mer: MER, settings: SET}).replace(/</g,'\\u003c');
+  const html = TEMPLATE.replace('const PUBLIC = false;', 'const PUBLIC = true;').replace(/(<script type="application\/json" id="data">)[\s\S]*?(<\/script>)/, (m,a,b) => a + json + b);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], {type:'text/html'})); a.download = 'index.html';
+  document.body.appendChild(a); a.click(); a.remove();
+  msg.textContent = 'Fichier index.html téléchargé : remplacez-le sur votre hébergement pour que tout le monde voie les modifications. Pensez aussi à faire une sauvegarde datée.';
+}
+const persistU = () => { try{ localStorage.setItem(LS_U, JSON.stringify(units)); }catch(e){} };
+
+const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function firstLetter(n){ const m = String(n).trim().match(/[a-zà-öø-ÿ0-9]/i); return m ? m[0].toUpperCase('fr') : '#'; }
+function fmtQty(q, u){
+  q = Math.round((q||0)*100)/100;
+  let unit = u; if(u === 'pièce' && q !== 1) unit = 'pièces';
+  return q.toLocaleString('fr-FR',{maximumFractionDigits:2}) + ' ' + unit;
+}
+function fmtMoney(v){
+  v = v||0; const d = Math.abs(v) < 0.005 ? 3 : 2;
+  return v.toLocaleString('fr-FR',{minimumFractionDigits:d, maximumFractionDigits:d}) + ' €';
+}
+function genSVG(emoji, hue){
+  hue = +hue||42;
+  const s = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">`+
+    `<rect width="96" height="96" fill="hsl(${hue},55%,88%)"/>`+
+    `<circle cx="48" cy="50" r="33" fill="hsl(${hue},45%,97%)" stroke="hsl(${hue},50%,64%)" stroke-width="2" stroke-dasharray="4 5"/>`+
+    `<ellipse cx="48" cy="72" rx="20" ry="4.5" fill="hsl(${hue},50%,68%)" opacity=".4"/>`+
+    `<text x="48" y="62" font-size="38" text-anchor="middle">${emoji||'🍰'}</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+}
+const imgOf = r => r.image || genSVG(r.emoji, r.hue);
+function toast(msg, type){
+  const t = document.createElement('div');
+  t.className = 'toast' + (type === 'warn' ? ' warn' : '');
+  t.textContent = msg;
+  $('#toasts').appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 320); }, 3400);
+}
+
+const nrm = s => String(s).toLowerCase().replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const FAM_ORDER = ['Farines, amidons et levures','Sucres et sirops','Produits laitiers et œufs','Chocolat et cacao','Fruits à coque et pralinés','Fruits, purées et confits','Épicerie, arômes et gélifiants','Autres'];
+const FAM_RX = [[0,/poudre a creme|amidon|maizena|farine|levure/],[3,/chocolat|cacao|couverture|grue|pate a glacer/],[4,/amande|noisette|noix|pistache|praline|tpt|pecan|nougatine|paillet|feuilletine/],[2,/beurre|creme|lait|oeuf|jaune d|blanc d|mascarpone|fromage/],[1,/sucre|glucose|sorbitol|fondant|cassonade|vergeoise|miel|sirop|isomalt/],[6,/nappage/],[5,/framboise|citron|pomme|puree|pulpe|fruit|bigarreau|raisin|zeste|jus |orange|abricot|cerise|datte|figue|pruneau|mandarine|clementine|fraise|poire|banane|ananas|passion|mangue|coco/],[6,/\bsel\b|huile|vinaigre|vanille|gelatine|pectine|rhum|calvados|nappage|cafe|arome|extrait|colorant|kirsch|cognac|alcool/]];
+function famOf(name){ const n = nrm(name); for(const [i,rx] of FAM_RX) if(rx.test(n)) return FAM_ORDER[i]; return FAM_ORDER[7]; }
+function famRows(rows){ return [...rows].sort((a,b) => (FAM_ORDER.indexOf(a.fam||famOf(a.name)) - FAM_ORDER.indexOf(b.fam||famOf(b.name))) || a.name.localeCompare(b.name,'fr')).map(r => Object.assign(r, {fam: r.fam || famOf(r.name)})); }
+function recapRows(rows, fresh){
+  let cur = null, out = '';
+  famRows(rows).forEach((row,i) => {
+    if(row.fam !== cur){ cur = row.fam; out += `<tr class="famrow"><td colspan="3">${esc(cur)}</td></tr>`; }
+    out += `<tr style="animation-delay:${fresh? i*45 : 0}ms"><td><span class="i-name">${esc(row.name)}</span></td><td class="num q">${fmtRow(row)}</td><td class="num">${fmtMoney(row.cost)}</td></tr>`;
+  });
+  return out;
+}
+const ALG = ['Gluten','Crustacés','Œufs','Poissons','Arachides','Soja','Lait','Fruits à coque','Céleri','Moutarde','Sésame','Sulfites','Lupin','Mollusques'];
+const ALG_RX = {'Gluten':/farine|\bble\b|seigle|orge|avoine|semoule de|gruau|feuilletine|paillet|biscuit|chapelure|epeautre/,'Œufs':/oeuf|jaune d|pate a bombe|meringue/,'Lait':/lait|beurre|creme|mascarpone|fromage|yaourt|chocolat blanc/,'Fruits à coque':/amande|noisette|noix|pistache|praline|tpt|pecan|nougatine|cajou/,'Arachides':/arachide|cacahu/,'Soja':/soja|lecithine/,'Sésame':/sesame|tahini/};
+function detectAlg(r){ const names = flat(r,1,0).map(i => nrm(i.name)); return ALG.filter(a => ALG_RX[a] && names.some(n => ALG_RX[a].test(n))); }
+const allergensOf = r => Array.isArray(r.allergens) ? r.allergens : detectAlg(r);
+function buildAlg(list){ $('#fAlg').innerHTML = ALG.map(a => `<label><input type="checkbox" value="${esc(a)}" ${list.includes(a)?'checked':''}> ${esc(a)}</label>`).join(''); }
+function famFor(ing){ let m = null; if(ing.ref && ing.ref.p && ing.ref.p.length === 1) m = findMer(ing.ref.p[0]); if(!m) m = findMer(ing.name || ''); return m && m.fam ? m.fam : null; }
+function recipeMass(r, depth=0){
+  if(!r || depth>5) return 0;
+  return (r.ingredients||[]).reduce((sum,ing)=>{
+    if(ing.sub){ const sr=recipes.find(x=>x.id===ing.sub); return sum + (sr ? (Number(ing.qty)||0) : 0); }
+    return sum + ((ing.unit||'g')==='g' ? Math.max(0,Number(ing.qty)||0) : 0);
+  },0);
+}
+function flat(r, mult, depth){
+  let out = [];
+  (r.ingredients||[]).forEach(ing => {
+    const name = (ing.name||'').trim(); if(!name) return;
+    if(ing.sub && depth < 5){
+      const sr = recipes.find(x => x.id === ing.sub);
+      if(sr){ const mass=recipeMass(sr); if(mass>0) out = out.concat(flat(sr, mult*(Number(ing.qty)||0)/mass, depth+1)); return; }
+    }
+    out.push({name, unit:'g', q: (Number(ing.qty)||0)*mult, p: Number(ing.price)||0, fam: famFor(ing)});
+  });
+  return out;
+}
+function mergeIng(list){
+  const m = new Map();
+  list.forEach(i => { const k = i.name.toLowerCase() + '|' + i.unit; const e = m.get(k); if(e){ e.qty += i.qty; e.cost += i.cost; } else m.set(k, Object.assign({}, i)); });
+  return [...m.values()];
+}
+function computeTotals(){
+  const map = new Map();
+  let unitsTotal = 0, recipesUsed = 0;
+  const details = []; const mult = marginOn ? 1 + marginPct/100 : 1;
+  recipes.forEach(r => {
+    const c = Math.max(0, Math.floor(units[r.id]||0));
+    if(c <= 0) return;
+    recipesUsed++; unitsTotal += c;
+    const recipeIngredients = flat(r, c*students*mult, 0).map(ing => {
+      const name = ing.name, p = ing.p;
+      const totalQty = ing.q; const totalCost = totalQty * p;
+      const key = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'') + '|' + (ing.unit||'g');
+      let e = map.get(key);
+      if(!e){ e = {name, unit: ing.unit||'g', qty:0, cost:0, inCount:0, fam: ing.fam || null}; map.set(key, e); }
+      e.qty += totalQty; e.cost += totalCost; e.inCount++;
+      return { name, qty: totalQty, unit: ing.unit||'g', cost: totalCost };
+    }).filter(x => x !== null);
+    details.push({
+      recipeId: r.id, recipeName: r.name, recipeId: r.id, recipeImage: imgOf(r),
+      units: c*students, count: c, ingredients: mergeIng(recipeIngredients),
+      cost: recipeIngredients.reduce((sum, i) => sum + i.cost, 0)
+    });
+  });
+  const carteOut = [];
+  carte.forEach(l => {
+    const m = findMer(l.name), q = Number(l.qty)||0; if(!m || q <= 0) return;
+    let name = m.n, unit = l.unit, qty = q, price, fam = m.fam || null;
+    const canon = canonFor(m.n);
+    if(unit === 'pièce' && /^oeufs?$/.test(nrm(m.n))){ name = 'Œuf entier'; qty = q*50; unit = 'g'; price = priceFromRef({p:[m.n]}, 'g'); }
+    else if(canon && (unit === 'kg' || unit === 'g')){ name = canon.name; qty = unit === 'kg' ? q*1000 : q; unit = 'g'; price = priceFromRef({p:[m.n]}, 'g'); fam = fam || canon.fam; }
+    else price = priceFromRef({p:[m.n]}, unit);
+    const cost = qty * (price||0);
+    const key = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'') + '|' + unit;
+    let e = map.get(key); if(!e){ e = {name, unit, qty:0, cost:0, inCount:0, fam}; map.set(key, e); }
+    e.qty += qty; e.cost += cost; e.inCount++;
+    carteOut.push({name: m.n, qty: q, unit: l.unit, cost});
+  });
+  const rows = famRows([...map.values()]);
+  rows.forEach(r => { if(r.unit === 'g' && isEgg(r.name) && r.qty > 0){ const n = Math.ceil(r.qty/50 - 1e-9); r.cost = r.cost * (n*50) / r.qty; r.qty = n*50; } });
+  return { rows, totalCost: rows.reduce((s,r)=>s+r.cost,0), unitsTotal, recipesUsed, details, students, margin: marginOn ? marginPct : 0, carte: carteOut };
+}
+
+function renderSel(){
+  const box = $('#selBox'); if(!box) return;
+  const list = recipes.filter(r => (units[r.id]||0) > 0).sort((a,b) => a.name.localeCompare(b.name,'fr'));
+  if(!list.length){ box.innerHTML = '<span class="sel-empty">Aucune recette sélectionnée</span>'; return; }
+  box.innerHTML = '<div class="sel-h">Ma sélection (' + list.length + ')</div>' + list.map(r => '<span class="sel-chip"><span class="sel-n" data-sname="' + esc(r.name) + '">' + esc(r.name) + '</span><b>×' + units[r.id] + '</b><button type="button" data-sdel="' + esc(r.id) + '" aria-label="Retirer">✕</button></span>').join('');
+}
+function renderHead(){
+  renderSel();
+  const total = Object.values(units).reduce((s,v)=>s+(Math.max(0,Math.floor(v||0))),0);
+  $('#uCount').textContent = students; $('#rCount').textContent = recipes.filter(r => (units[r.id]||0) > 0).length;
+  $('#mbCount').textContent = total;
+  $('#boardCount').textContent = recipes.length + ' recette' + (recipes.length>1?'s':'');
+  const pill = $('#unitPill'); pill.classList.remove('bump'); void pill.offsetWidth; pill.classList.add('bump');
+}
+
+function cardHTML(r){
+  const c = Math.max(0, Math.floor(units[r.id]||0));
+  const n = (r.ingredients||[]).length;
+  return `<article class="dish ${c>0?'selected':''}" data-id="${r.id}">
+    <div class="thumb"><img src="${imgOf(r)}" alt=""><span class="alpha">${firstLetter(r.name)}</span></div>
+    <div class="d-info"><h3>${esc(r.name)}</h3><p class="meta">${esc(r.yield||'')}${r.yield?' · ':''}${n} ingrédient${n>1?'s':''}</p></div>
+    <div class="stepper">
+      <button data-act="dec" aria-label="Diminuer">–</button>
+      <input data-count value="${c}" inputmode="numeric">
+      <button data-act="inc" aria-label="Augmenter">+</button>
+    </div></article>`;
+}
+function renderList(){
+  renderChips();
+  const list = $('#list'); list.innerHTML = '';
+  const q = ($('#search').value||'').trim().toLowerCase();
+  const sorted = [...recipes].sort((a,b)=>a.name.localeCompare(b.name,'fr')).filter(r => (!q || r.name.toLowerCase().includes(q)) && (!curCat || (r.cat||'Divers') === curCat));
+  if(!sorted.length){ list.innerHTML = '<div class="list-empty">Aucune recette ne correspond à ce filtre.</div>'; }
+  sorted.forEach(r => { const w = document.createElement('div'); w.innerHTML = cardHTML(r); list.appendChild(w.firstElementChild); });
+  renderRail();
+}
+function renderRail(){
+  const rail = $('#rail'); rail.innerHTML = '';
+  for(let i=65;i<=90;i++){
+    const L = String.fromCharCode(i);
+    const has = recipes.some(r => firstLetter(r.name) === L);
+    const b = document.createElement('button');
+    b.textContent = L; b.disabled = !has;
+    if(has) b.onclick = () => {
+      const target = [...$('#list').querySelectorAll('.dish')].find(el => firstLetter(el.querySelector('h3').textContent) === L);
+      if(target){ $('#list').scrollTo({top: target.offsetTop - 14, behavior:'smooth'}); target.classList.remove('flash'); void target.offsetWidth; target.classList.add('flash'); }
+    };
+    rail.appendChild(b);
+  }
+}
+function cats(){ return [...new Set(recipes.map(r => r.cat || 'Divers'))].sort((a,b) => a.localeCompare(b,'fr')); }
+function renderChips(){
+  const c = $('#chips'), all = cats(); if(curCat && !all.includes(curCat)) curCat = '';
+  c.innerHTML = ['', ...all].map(k => `<button type="button" class="${k===curCat?'on':''}" data-cat="${esc(k)}">${k ? esc(k) : 'Toutes'}</button>`).join('');
+  $('#catList').innerHTML = all.map(k => `<option value="${esc(k)}">`).join('');
+}
+$('#chips').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if(!b) return; curCat = b.dataset.cat; renderList(); });
+function setUnits(id, val, popIt){
+  val = Math.max(0, Math.min(999, Math.floor(Number(val)||0)));
+  units[id] = val; persistU();
+  const el = $('#list').querySelector(`.dish[data-id="${id}"]`);
+  if(el){ el.classList.toggle('selected', val>0); const inp = el.querySelector('[data-count]'); inp.value = val; if(popIt){ inp.classList.remove('pop'); void inp.offsetWidth; inp.classList.add('pop'); } }
+  renderHead();
+  if(lastCalc){ const res = computeTotals(); res.date = lastCalc.date; lastCalc = res; renderRecap(false); }
+}
+
+function renderRecap(fresh){
+  const body = $('#recapBody');
+  if(!lastCalc){
+    $('#recapDate').textContent = '';
+    body.innerHTML = `<div class="recap-empty"><svg class="empty-illu" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="45" fill="#F7EFDC" stroke="#C9B58F" stroke-width="2" stroke-dasharray="6 6"/><circle cx="60" cy="60" r="29" fill="none" stroke="#C9B58F" stroke-width="1.4"/><text x="60" y="72" font-size="32" text-anchor="middle">🧾</text></svg><h4>Votre récapitulatif n'attend que ça</h4><p>Choisissez des unités puis <strong>CALCULER</strong>.</p></div>`;
+    shownTotal = 0; return;
+  }
+  const d = lastCalc;
+  $('#recapDate').textContent = d.date ? new Date(d.date).toLocaleDateString('fr-FR') : '';
+  if(d.unitsTotal === 0 && !(d.carte && d.carte.length)){ body.innerHTML = `<div class="recap-empty"><div class="big">0</div><h4>Aucune unité sélectionnée</h4></div>`; shownTotal = 0; return; }
+  let html = `
+    <div class="recap-meta">TOTAL GLOBAL · ${d.recipesUsed} recette${d.recipesUsed>1?'s':''} · ${d.students} élève${d.students>1?'s':''}${d.margin ? ' · marge +' + d.margin + ' %' : ''}</div>
+    <table><thead><tr><th>Ingrédient</th><th style="text-align:right">Qté totale</th><th style="text-align:right">Prix</th></tr></thead>
+    <tbody>${recapRows(d.rows, fresh)}</tbody></table>
+    <div class="total-row"><span>Coût total</span><span class="num" id="totalCost">${fmtMoney(shownTotal)}</span></div>
+    <div class="recap-actions"><button class="btn pdf" id="costBtn">⤓ Fiche de coût par recette (PDF)</button><button class="btn pdf" id="pdfBtn">⤓ Bon de commande : quantités totales (PDF)</button><button class="btn" id="mailOrderBtn">✉ Envoyer le bon de commande par e-mail</button><button class="btn pdf" id="sheetBtn">⤓ Fiches recettes : méthode et allergènes (PDF)</button><button class="btn" id="histBtn">💾 Enregistrer dans l’historique</button></div>
+    <hr style="border:0; border-top:1px dashed var(--line); margin:20px 0;">
+    <div class="recap-meta">DÉTAIL PAR RECETTE</div>`;
+  d.details.forEach(det => {
+    html += `<div class="recap-detail-title"><span>${esc(det.recipeName)}${det.count>1?' ×'+det.count:''}</span><span style="font-size:0.8em; font-weight:400; color:var(--ink-soft)">${fmtMoney(det.cost)}</span></div>
+    <ul class="recap-detail-list">${det.ingredients.map(i => `<li><span>${esc(i.name)}</span><span>${fmtQty(i.qty, i.unit)}</span></li>`).join('')}</ul>`;
+  });
+  body.innerHTML = html;
+  $('#pdfBtn').onclick = () => makePDF(lastCalc);
+  $('#costBtn').onclick = () => makeCostPDF(lastCalc);
+  $('#histBtn').onclick = saveHist;
+  $('#sheetBtn').onclick = () => makeSheetsPDF(lastCalc);
+  $('#mailOrderBtn').onclick = sendOrder;
+  animateTotal(d.totalCost, fresh ? 650 : 300);
+}
+function animateTotal(target, dur){
+  const el = $('#totalCost'); if(!el) return;
+  const from = shownTotal, t0 = performance.now();
+  function step(t){ const k = Math.min(1, (t - t0)/dur), e = 1 - Math.pow(1-k, 3); el.textContent = fmtMoney(from + (target-from)*e); if(k < 1) requestAnimationFrame(step); else shownTotal = target; }
+  requestAnimationFrame(step);
+}
+
+function doCalc(){
+  if(calcBusy) return;
+  const res = computeTotals();
+  if(res.unitsTotal === 0 && !res.carte.length){ const b = $('#calcBtn'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); toast('Sélectionnez au moins une recette.', 'warn'); return; }
+  calcBusy = true; $('#calcBtn').classList.add('busy'); $('#calcLabel').textContent = 'CALCUL…';
+  setTimeout(() => {
+    lastCalc = Object.assign(res, {date: Date.now()}); renderRecap(true);
+    $('#calcBtn').classList.remove('busy'); $('#calcLabel').textContent = 'CALCULER'; calcBusy = false;
+    if(window.matchMedia('(max-width:980px)').matches) document.querySelector('.recap').scrollIntoView({behavior:'smooth', block:'center'});
+  }, 620);
+}
+
+/* ---------- PDF OPTIMISÉ (Compact & Fluide) ---------- */
+function loadJsPDF(){
+  return new Promise((res, rej) => {
+    if(window.jspdf) return res(window.jspdf);
+    const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    s.onload = () => res(window.jspdf); s.onerror = () => rej(new Error('offline')); document.head.appendChild(s);
+  });
+}
+const FAM_COL = [[201,166,107],[217,143,160],[127,167,201],[107,65,48],[176,122,74],[193,88,75],[111,143,114],[140,140,140]];
+const famCol = fam => FAM_COL[Math.max(0, FAM_ORDER.indexOf(fam))];
+const tint = (c, k) => c.map(v => Math.round(v + (255 - v)*k));
+function fitText(doc, txt, maxW){ if(doc.getTextWidth(txt) <= maxW) return txt; let t = txt; while(t.length > 1 && doc.getTextWidth(t + '…') > maxW) t = t.slice(0,-1); return t.trimEnd() + '…'; }
+async function makePDF(res, asBlob){
+  if(!res || !res.rows.length) return;
+  try{
+    const { jsPDF } = await loadJsPDF();
+    const doc = new jsPDF('p','mm','a4');
+    const W = 210, M = 10, CW = W - 2*M, BOTTOM = 280;
+    const DARK = [59,36,24], COPPER = [185,119,47], INK = [43,26,18], MUTED = [140,118,96], LINE = [226,216,200];
+    const dateStr = new Date(res.date || Date.now()).toLocaleDateString('fr-FR');
+    const f = res.fiche || fiche, rows = famRows(res.rows);
+    let y = 0;
+    doc.setFillColor(...DARK); doc.rect(0, 0, W, 30, 'F'); doc.setFillColor(...COPPER); doc.rect(0, 30, W, 1.2, 'F');
+    doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(21); doc.text('BON DE COMMANDE', M, 15);
+    doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(232,214,188); doc.text('Quantités totales d’ingrédients', M, 22.5);
+    doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(255,255,255); doc.text('LE COMPTOIR', W-M, 14, {align:'right'});
+    doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(232,214,188); doc.text('Édité le ' + dateStr, W-M, 21, {align:'right'});
+    y = drawFiche(doc, 37, res.fiche);
+    const stats = [['ÉLÈVES', String(res.students)], ['RECETTES', String(res.recipesUsed)], ['ARTICLES', String(rows.length)], ['MARGE', res.margin ? '+' + res.margin + ' %' : 'aucune']];
+    const sw = (CW - 9)/4;
+    stats.forEach((st, i) => { const x = M + i*(sw+3); doc.setFillColor(...DARK); doc.roundedRect(x, y, sw, 15, 1.2, 1.2, 'F'); doc.setFont('helvetica','bold'); doc.setFontSize(6.5); doc.setTextColor(232,214,188); doc.text(st[0], x+3, y+4.8); doc.setFontSize(14); doc.setTextColor(255,255,255); doc.text(st[1], x+3, y+12); });
+    y += 21;
+    const tableHead = () => { doc.setFillColor(...DARK); doc.rect(M, y, CW, 7.5, 'F'); doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.text('ARTICLE', M+5, y+5); doc.text('QUANTITÉ', W-M-17, y+5, {align:'right'}); doc.text('PRÉPARÉ', W-M-2, y+5, {align:'right'}); y += 7.5; };
+    const miniHead = () => { doc.setFillColor(...DARK); doc.rect(0, 0, W, 11, 'F'); doc.setFillColor(...COPPER); doc.rect(0, 11, W, 0.8, 'F'); doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(255,255,255); doc.text('BON DE COMMANDE', M, 7.2); doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(232,214,188); doc.text([f.klass, dateStr].filter(Boolean).join('   ·   '), W-M, 7.2, {align:'right'}); y = 18; };
+    const famHead = (fam, cont) => {
+      const col = famCol(fam), n = rows.filter(x => (x.fam || famOf(x.name)) === fam).length;
+      doc.setFillColor(...tint(col, 0.8)); doc.rect(M, y, CW, 7, 'F'); doc.setFillColor(...col); doc.rect(M, y, 2.4, 7, 'F');
+      doc.setTextColor(...INK); doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.text(fam.toUpperCase() + (cont ? '  (suite)' : ''), M+6, y+4.8);
+      doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(...MUTED); doc.text(n + ' article' + (n > 1 ? 's' : ''), W-M-2, y+4.7, {align:'right'});
+      y += 7;
+    };
+    const newPage = () => { doc.addPage(); miniHead(); tableHead(); };
+    tableHead();
+    let cur = null, k = 0;
+    rows.forEach(r => {
+      const fam = r.fam || famOf(r.name);
+      if(fam !== cur){
+        cur = fam; k = 0;
+        if(y + 1.5 + 7 + 12.8 > BOTTOM) newPage();
+        y += 1.5; famHead(fam, false);
+      } else if(y + 6.4 > BOTTOM){ newPage(); famHead(fam, true); k = 0; }
+      if(k % 2 === 1){ doc.setFillColor(251,248,243); doc.rect(M, y, CW, 6.4, 'F'); }
+      doc.setTextColor(...INK); doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.text(fitText(doc, r.name, 112), M+5, y+4.5);
+      doc.setFont('helvetica','bold'); doc.text(fmtRow(r), W-M-17, y+4.5, {align:'right'});
+      doc.setDrawColor(...INK); doc.setLineWidth(0.25); doc.rect(W-M-6.5, y+1.4, 3.6, 3.6);
+      doc.setDrawColor(...LINE); doc.setLineWidth(0.2); doc.line(M, y+6.4, W-M, y+6.4);
+      y += 6.4; k++;
+    });
+    y += 4;
+    const notes = [];
+    if(rows.some(r => r.unit === 'g' && isEgg(r.name))) notes.push('Œufs comptés en pièces (1 œuf = 50 g), arrondis à l’œuf supérieur sur l’ensemble des recettes.');
+    if(res.margin) notes.push('Quantités des recettes majorées de ' + res.margin + ' % (marge de sécurité).');
+    if(notes.length){
+      if(y + notes.length*4.2 + 6 > BOTTOM) newPage();
+      doc.setFont('helvetica','italic'); doc.setFontSize(7.5); doc.setTextColor(...MUTED);
+      notes.forEach(n => { doc.text(n, M, y+3); y += 4.2; }); y += 4;
+    }
+    if(y + 28 > BOTTOM){ doc.addPage(); miniHead(); }
+    const bw = (CW - 4)/2;
+    [['DEMANDEUR', f.trainer || '', 'Signature'], ['RÉCEPTION MAGASIN', '', 'Date de réception et visa']].forEach((bx, i) => {
+      const x = M + i*(bw+4);
+      doc.setFillColor(250,246,239); doc.setDrawColor(217,205,187); doc.setLineWidth(0.3); doc.roundedRect(x, y, bw, 26, 1.5, 1.5, 'FD');
+      doc.setFont('helvetica','bold'); doc.setFontSize(7); doc.setTextColor(...MUTED); doc.text(bx[0], x+3, y+5);
+      doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(...INK); doc.text(bx[1], x+3, y+11, {maxWidth: bw-6});
+      doc.setDrawColor(...LINE); doc.line(x+3, y+21, x+bw-3, y+21);
+      doc.setFontSize(6.5); doc.setTextColor(...MUTED); doc.text(bx[2], x+3, y+24.2);
+    });
+    const fname = `bon-de-commande_${dateStr.replace(/\//g,'-')}.pdf`;
+    if(asBlob) return new File([doc.output('blob')], fname, {type:'application/pdf'});
+    doc.save(fname); toast('PDF généré !');
+  }catch(err){ printFallback(res); }
+}
+
+function saveFiche(){ try{ localStorage.setItem(LS_F, JSON.stringify(fiche)); }catch(e){} }
+function bindFiche(){
+  Object.entries({fTrainer:'trainer', fClass:'klass', fDate:'date', fPlace:'place'}).forEach(([id,k]) => { const el = $('#'+id); el.value = fiche[k] || ''; el.oninput = () => { fiche[k] = el.value; saveFiche(); }; });
+  document.querySelectorAll('[data-h]').forEach(el => { const i = +el.dataset.h; el.value = (fiche.hours||[])[i] || ''; el.oninput = () => { fiche.hours[i] = el.value; saveFiche(); }; });
+}
+function drawFiche(doc, y, ff){
+  const W = 210, M = 10, CW = W - 2*M, f = ff || fiche, half = (CW - 4)/2;
+  const cell = (x, yy, w, label, val) => {
+    doc.setFillColor(250,246,239); doc.setDrawColor(217,205,187); doc.setLineWidth(0.25); doc.roundedRect(x, yy, w, 11.5, 1.2, 1.2, 'FD');
+    doc.setFont('helvetica','bold'); doc.setFontSize(6.3); doc.setTextColor(140,118,96); doc.text(label, x+2.2, yy+3.7);
+    doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(43,26,18); doc.text(String(val || '—'), x+2.2, yy+8.8, {maxWidth: w-4});
+  };
+  cell(M, y, half, 'FORMATEUR', f.trainer); cell(M+half+4, y, half, 'CLASSE', f.klass); y += 13.5;
+  cell(M, y, half, 'DATE DU TP', f.date ? f.date.split('-').reverse().join('/') : ''); cell(M+half+4, y, half, 'LIEU', f.place); y += 13.5;
+  const w = (CW - 8)/5;
+  ['LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI'].forEach((d,i) => cell(M + i*(w+2), y, w, d, (f.hours||[])[i] ? f.hours[i].replace(':','h') : ''));
+  doc.setTextColor(43,26,18); doc.setFont('helvetica','normal');
+  return y + 14.5;
+}
+async function makeSheetsPDF(res){
+  if(!res || !res.details.length) return;
+  try{
+    const { jsPDF } = await loadJsPDF();
+    const doc = new jsPDF('p','mm','a4'), W = 210, M = 10, CW = W - 2*M, N = res.students || 1;
+    const dateStr = new Date(res.date||Date.now()).toLocaleDateString('fr-FR');
+    let first = true;
+    res.details.forEach(det => {
+      const r = recipes.find(x => x.id === det.recipeId); if(!r) return;
+      if(!first) doc.addPage(); first = false;
+      doc.setFillColor(43,26,18); doc.rect(0,0,W,16,'F'); doc.setTextColor(255,246,220); doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.text('LE COMPTOIR', M, 12);
+      doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.text('Fiche recette', W-M, 12, {align:'right'}); doc.text(dateStr, W-M, 16, {align:'right'});
+      let y = drawFiche(doc, 22, res.fiche);
+      const brk = n => { if(y + n > 282){ doc.addPage(); y = 20; } };
+      doc.setTextColor(43,26,18); doc.setFont('helvetica','bold'); doc.setFontSize(16); doc.text(r.name, M, y+2, {maxWidth: CW}); y += 8;
+      doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.text((r.cat || 'Divers') + ' · ' + N + ' élève' + (N>1?'s':''), M, y); y += 6;
+      const alg = allergensOf(r); doc.setFont('helvetica','bold'); doc.text('Allergènes : ', M, y); const lw = doc.getTextWidth('Allergènes : '); doc.setFont('helvetica','normal');
+      const at = doc.splitTextToSize(alg.length ? alg.join(', ') : 'aucun détecté (à vérifier)', CW - lw); doc.text(at, M+lw, y); y += 5*at.length + 3;
+      const info = [r.prep ? 'Préparation : ' + r.prep + ' min' : '', r.cook ? 'Cuisson : ' + r.cook + ' min' : '', r.temp ? 'Four : ' + r.temp + ' °C' : ''].filter(Boolean).join('   ·   ');
+      if(info){ doc.setFont('helvetica','normal'); doc.text(info, M, y); y += 5; }
+      if(r.equipment){ doc.setFont('helvetica','bold'); doc.text('Matériel : ', M, y); const ew = doc.getTextWidth('Matériel : '); doc.setFont('helvetica','normal'); const et = doc.splitTextToSize(r.equipment, CW - ew); doc.text(et, M+ew, y); y += 5*et.length; }
+      y += 2;
+      doc.setFillColor(255,214,90); doc.rect(M, y-3.5, CW, 5.5, 'F'); doc.setFont('helvetica','bold'); doc.setFontSize(8);
+      doc.text('INGRÉDIENT', M+2, y); doc.text('POUR 1 ÉLÈVE', W-M-40, y, {align:'right'}); doc.text('POUR ' + N + ' ÉLÈVE' + (N>1?'S':''), W-M-2, y, {align:'right'}); y += 5;
+      doc.setFont('helvetica','normal');
+      (r.ingredients||[]).forEach(ing => {
+        const name = (ing.name||'').trim(); if(!name) return;
+        let label = name, q = (Number(ing.qty)||0) * det.count, u = ing.unit || 'g';
+        if(ing.sub){ const sr = recipes.find(x => x.id === ing.sub); if(sr){ const tot = flat(sr,1,0).filter(i => i.unit === 'g').reduce((a,i) => a + i.q, 0); q = (Number(ing.qty)||0) * tot * det.count; u = 'g'; label = name + ' (voir fiche)'; } }
+        brk(4.6); doc.text(label, M+2, y, {maxWidth: 105}); doc.text(fmtQty(q,u), W-M-40, y, {align:'right'}); doc.text(fmtQty(q*N,u), W-M-2, y, {align:'right'}); y += 4.6;
+      });
+      y += 4; brk(14); doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.text('Méthode', M, y); y += 6;
+      doc.setFont('helvetica','normal'); doc.setFontSize(9.5);
+      const steps = (r.method||'').split(/\r?\n/).map(t => t.trim()).filter(Boolean);
+      if(!steps.length){ doc.setFont('helvetica','italic'); doc.text('Méthode non renseignée.', M, y); }
+      steps.forEach((t,i) => { const lines = doc.splitTextToSize((i+1) + '. ' + t.replace(/^\d+[.)]\s*/, ''), CW-4); brk(lines.length*4.6 + 2); doc.text(lines, M+2, y); y += lines.length*4.6 + 2; });
+      y += 4;
+      if(y < 255){ doc.setTextColor(43,26,18); doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.text('Observations / notes', M, y); doc.setDrawColor(190,175,150); doc.setLineWidth(0.2); for(let ly = y + 8; ly < 284; ly += 7) doc.line(M, ly, W-M, ly); }
+    });
+    doc.save('fiches-recettes_' + dateStr.replace(/\//g,'-') + '.pdf'); toast('Fiches recettes générées.');
+  }catch(err){ toast('PDF indisponible.','warn'); }
+}
+async function makeCostPDF(res){
+  if(!res || (!res.details.length && !(res.carte && res.carte.length))) return;
+  try{
+    const { jsPDF } = await loadJsPDF();
+    const doc = new jsPDF('p','mm','a4');
+    const W = 210, M = 10, CW = W - 2*M, PAGE_BOTTOM = 278;
+    const dateStr = new Date(res.date||Date.now()).toLocaleDateString('fr-FR');
+    let y = 24;
+    const brk = n => { if(y + n > PAGE_BOTTOM){ doc.addPage(); y = 20; } };
+    doc.setFillColor(43,26,18); doc.rect(0,0,W,16,'F');
+    doc.setTextColor(255,246,220); doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.text('LE COMPTOIR', M, 12);
+    doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.text('Fiche de coût par recette', W-M, 12, {align:'right'});
+    doc.text(dateStr, W-M, 16, {align:'right'});
+    y = drawFiche(doc, 22, res.fiche);
+    res.details.forEach((det, idx) => {
+      brk(22 + det.ingredients.length*4.5);
+      doc.setFillColor(240,230,210); doc.rect(M, y-3.5, CW, 6.5, 'F');
+      doc.setTextColor(43,26,18); doc.setFont('helvetica','bold'); doc.setFontSize(10);
+      doc.text(`${idx+1}. ${det.recipeName} (${res.students} élève${res.students>1?'s':''}${det.count>1?' × '+det.count:''})`, M+2, y+1);
+      y += 7;
+      doc.setFontSize(8); doc.setFillColor(255,214,90); doc.rect(M, y-3, CW, 5, 'F');
+      doc.text('INGRÉDIENT', M+2, y); doc.text('QUANTITÉ', W-M-32, y, {align:'right'}); doc.text('COÛT', W-M, y, {align:'right'});
+      y += 5; doc.setFont('helvetica','normal');
+      det.ingredients.forEach(ing => { brk(4.5); doc.text(ing.name, M+2, y); doc.text(fmtQty(ing.qty,ing.unit), W-M-32, y, {align:'right'}); doc.text(fmtMoney(ing.cost), W-M, y, {align:'right'}); y += 4.5; });
+      brk(12);
+      doc.setDrawColor(43,26,18); doc.setLineWidth(0.2); doc.line(M, y-2.5, W-M, y-2.5);
+      doc.setFont('helvetica','bold'); doc.text('Coût de la recette', M+2, y+0.5); doc.text(fmtMoney(det.cost), W-M, y+0.5, {align:'right'});
+      y += 4.5; doc.setFont('helvetica','normal');
+      doc.text('Coût par élève', M+2, y+0.5); doc.text(fmtMoney(res.students ? det.cost/res.students : 0), W-M, y+0.5, {align:'right'});
+      y += 9;
+    });
+    if(res.carte && res.carte.length){ brk(16 + res.carte.length*4.6); doc.setFillColor(240,230,210); doc.rect(M, y-3.5, CW, 6.5, 'F'); doc.setTextColor(43,26,18); doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.text('Ingrédients à la carte', M+2, y+1); y += 8; doc.setFont('helvetica','normal'); doc.setFontSize(8); res.carte.forEach(l => { brk(4.6); doc.text(l.name, M+2, y); doc.text(fmtQty(l.qty,l.unit), W-M-32, y, {align:'right'}); doc.text(fmtMoney(l.cost), W-M, y, {align:'right'}); y += 4.6; }); y += 6; }
+    brk(12);
+    doc.setFillColor(255,214,90); doc.roundedRect(M, y-4, CW, 8, 1, 1, 'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(10);
+    doc.text('COÛT TOTAL', M+3, y+1); doc.text(fmtMoney(res.totalCost), W-M, y+1, {align:'right'});
+    doc.save(`fiche-cout_${dateStr.replace(/\//g,'-')}.pdf`);
+    toast('Fiche de coût générée.');
+  }catch(err){ toast('PDF indisponible.','warn'); }
+}
+
+function printFallback(res){
+  toast('PDF indisponible – impression ouverte.','warn');
+  const w = window.open('', '_blank', 'width=800,height=850');
+  if(!w) return;
+  const html = `<html lang="fr"><head><meta charset="utf-8"><title>Récap</title><style>
+    body{font-family:system-ui,sans-serif;margin:18px;color:#222;font-size:12px}
+    h1{font-size:15px;margin:0} .sub{color:#666;font-size:11px;margin-bottom:8px}
+    table{width:100%;border-collapse:collapse;margin-bottom:8px}
+    th{background:#f0e6d2;padding:3px 4px;text-align:left;font-size:11px}
+    th.num,td.num{text-align:right} td{padding:2px 4px;border-bottom:1px dotted #ccc}
+    .tot{background:#FFD65A;border:1px solid #2B1A12;padding:4px;font-weight:bold;display:flex;justify-content:space-between;margin:8px 0}
+    .sec{font-weight:bold;font-size:13px;margin:12px 0 4px;border-bottom:1px solid #000;padding-bottom:2px}
+    .r{margin-bottom:8px} .r h3{font-size:12px;margin:0 0 2px;color:#C8402F} .r .m{font-size:10px;color:#666}
+    .r ul{margin:2px 0;padding-left:16px;font-size:11px} .r li{margin-bottom:1px}
+  </style></head><body>
+    <h1>LE COMPTOIR — Récapitulatif</h1>
+    <p class="sub">${new Date(res.date).toLocaleDateString('fr-FR')} · ${res.unitsTotal}u · ${res.recipesUsed} recettes</p>
+    <table><thead><tr><th>Ingrédient</th><th class="num">Qté totale</th><th class="num">Prix</th></tr></thead>
+    <tbody>${res.rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="num">${fmtQty(r.qty,r.unit)}</td><td class="num">${fmtMoney(r.cost)}</td></tr>`).join('')}</tbody></table>
+    <div class="tot"><span>COÛT TOTAL</span><span>${fmtMoney(res.totalCost)}</span></div>
+
+  </body></html>`;
+  w.document.write(html); w.document.close(); w.onload = () => w.print();
+}
+
+/* ---------- Modales & Admin (inchangés sauf optimisations mineures) ---------- */
+function openModal(html){
+  const root = $('#modalRoot'); root.innerHTML = `<div class="modal-back" data-x></div><div class="modal">${html}</div>`;
+  root.classList.add('show'); const f = root.querySelector('input'); if(f) setTimeout(()=>f.focus(), 40);
+  root.querySelector('[data-x]')?.addEventListener('click', closeModal);
+}
+function closeModal(){ const r = $('#modalRoot'); r.classList.remove('show'); setTimeout(()=>r.innerHTML='',200); }
+function confirmBox(msg, onYes){
+  openModal(`<h3 class="m-title">Confirmer</h3><p class="m-sub">${msg}</p>
+    <div class="m-actions"><button class="btn ghost2" data-x>Annuler</button><button class="btn danger" id="cfYes">Supprimer</button></div>`);
+  $('#cfYes').onclick = () => { closeModal(); onYes(); };
+}
+function openAdmin(){ if(PUBLIC) return; $('#adminView').hidden = false; document.body.style.overflow = 'hidden'; renderAdminList(); }
+function closeAdmin(){ $('#adminView').hidden = true; document.body.style.overflow = ''; draft = null; editingId = null; syncMain(); }
+
+function renderAdminList(){
+  const ul = $('#adRecs'); ul.innerHTML = '';
+  [...recipes].sort((a,b)=>a.name.localeCompare(b.name,'fr')).forEach(r => {
+    const li = document.createElement('li'); li.className = 'ad-item' + (editingId === r.id ? ' active' : '');
+    li.innerHTML = `<img src="${imgOf(r)}" alt=""><div><strong>${esc(r.name)}</strong><small>${(r.ingredients||[]).length} ingr.</small></div>
+      <div class="ad-item-actions"><button class="ic" data-edit>✎</button><button class="ic del" data-del>✕</button></div>`;
+    li.onclick = e => { if(!e.target.closest('.ic')) loadForm(r); };
+    li.querySelector('[data-edit]').onclick = () => loadForm(r);
+    li.querySelector('[data-del]').onclick = () => confirmBox(`Supprimer « ${esc(r.name)} » ?`, () => {
+      recipes = recipes.filter(x => x.id !== r.id); delete units[r.id];
+      if(editingId === r.id){ draft = null; editingId = null; $('#adEmpty').hidden = false; $('#recipeForm').hidden = true; }
+      persistR(); persistU(); syncMain(); renderAdminList(); toast('Recette supprimée.');
+    });
+    ul.appendChild(li);
+  });
+}
+function loadForm(r){
+  draft = JSON.parse(JSON.stringify(r)); editingId = r.id;
+  $('#adEmpty').hidden = true; $('#recipeForm').hidden = false;
+  $('#edTitle').textContent = recipes.some(x => x.id === r.id) ? 'Modifier : ' + r.name : 'Nouvelle recette';
+  $('#fName').value = r.name || ''; $('#fCat').value = r.cat || ''; $('#fYield').value = r.yield || ''; $('#fEmoji').value = r.emoji || '🍰';
+  updatePrev(); buildSwatches(r.hue); buildIngRows(); buildAlg(Array.isArray(r.allergens) ? r.allergens : detectAlg(r)); $('#fMethod').value = r.method || ''; $('#fPrep').value = r.prep ?? ''; $('#fCook').value = r.cook ?? ''; $('#fTemp').value = r.temp ?? ''; $('#fEquip').value = r.equipment || ''; renderAdminList(); $('#fName').focus();
+}
+function updatePrev(){ if(!draft) return; $('#fPrev').innerHTML = `<img src="${imgOf(draft)}">`; $('#fClearImg').style.display = draft.image ? '' : 'none'; }
+function buildSwatches(h){ $('#fSwatches').innerHTML = ''; [45,28,14,355,325,210,150].forEach(c => {
+  const b = document.createElement('button'); b.type='button'; b.className='sw'+(c===h?' on':''); b.style.background=`hsl(${c},55%,58%)`;
+  b.onclick = () => { if(!draft) return; draft.hue = c; if(!draft.image) updatePrev(); buildSwatches(c); };
+  $('#fSwatches').appendChild(b);
+});}
+function buildIngRows(){
+  const box = $('#ingRows'); box.innerHTML = '';
+  draft.ingredients.forEach((ing, i) => {
+    const row = document.createElement('div'); row.className = 'ing-row';
+    const isSub = !!ing.sub, originalName = ing.name || '';
+    const displayPrice = isSub ? subRecipePriceKg(ing.sub) : (Number.isFinite(Number(ing.price)) ? Number(ing.price)*1000 : '');
+    row.innerHTML = `<input class="i-name" value="${esc(ing.name||'')}" aria-label="Ingrédient">
+      <input class="i-qty" type="text" inputmode="decimal" placeholder="ex. 250" value="${esc(ing.qty ?? '')}" aria-label="Quantité en grammes">
+      <div class="i-price"><span class="eur">€</span><input class="i-price-i" type="text" inputmode="decimal" placeholder="€/kg" value="${isSub ? (displayPrice==null?'Calcul auto':fmtPrice(displayPrice)) : (displayPrice===''?'':fmtPrice(displayPrice))}" ${isSub?'disabled title="Prix calculé à partir de la sous-recette"':''} aria-label="Prix en euros par kilogramme"></div>
+      <button type="button" class="i-del" aria-label="Supprimer l’ingrédient">×</button>`;
+    const [n,q,p] = [row.querySelector('.i-name'), row.querySelector('.i-qty'), row.querySelector('.i-price-i')];
+    n.setAttribute('list','merList');
+    n.onchange = () => {
+      if(isSub && n.value !== originalName){ draft.ingredients[i].sub=null; draft.ingredients[i].price=''; buildIngRows(); return; }
+      if(n.value.startsWith('Recette : ')){
+        const sr = recipes.find(x => 'Recette : ' + x.name === n.value);
+        if(sr){ const mass=recipeMass(sr); if(!(mass>0)){ toast('Impossible d’intégrer cette sous-recette : son poids total n’est pas calculable.','warn'); return; }
+          Object.assign(draft.ingredients[i], {name: sr.name, sub: sr.id, unit: 'g', qty: mass, price: 0, ref: null});
+          buildIngRows(); toast('Sous-recette intégrée. La quantité est exprimée en grammes.'); return;
+        }
+      }
+      const r = merPrice(n.value, 'g');
+      if(r){ draft.ingredients[i].price = r.price; draft.ingredients[i].unit = 'g'; draft.ingredients[i].ref = {p:[findMer(n.value).n]}; p.value = fmtPrice(r.price*1000); toast('Prix de la mercuriale repris : €/kg.'); }
+      else if(findMer(n.value)){ toast('Prix non convertible en grammes : vérifie le poids net ou la densité du produit dans la mercuriale.','warn'); }
+    };
+    n.oninput = () => { const g = draft.ingredients[i]; g.name = n.value; if(g.sub){ const sr = recipes.find(x => x.id === g.sub); if(!sr || sr.name !== n.value) g.sub = null; } };
+    q.oninput = () => draft.ingredients[i].qty = q.value;
+    p.oninput = () => { if(isSub) return; const v=parseFrNumber(p.value); draft.ingredients[i].price = v==null ? '' : v/1000; draft.ingredients[i].ref = null; };
+    row.querySelector('.i-del').onclick = () => { draft.ingredients.splice(i,1); buildIngRows(); };
+    box.appendChild(row);
+  });
+}
+function parseFrNumber(v){ const t=String(v??'').trim().replace(/\s/g,'').replace(',','.'); if(!t) return null; const n=Number(t); return Number.isFinite(n) ? n : null; }
+function fmtPrice(v){ return Number(v).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:3}); }
+function subRecipePriceKg(id){ const sr=recipes.find(x=>x.id===id); if(!sr) return null; const mass=recipeMass(sr); if(!(mass>0)) return null; const cost=flat(sr,1,0).reduce((sum,x)=>sum+x.q*x.p,0); return cost/mass*1000; }
+$('#addIng').onclick = () => { if(!draft) return; draft.ingredients.push({name:'',qty:'',unit:'g',price:''}); buildIngRows(); };
+$('#recipeForm').onsubmit = e => {
+  e.preventDefault(); if(!draft) return;
+  const name = $('#fName').value.trim();
+  if(!name){ toast('Nom obligatoire.', 'warn'); return; }
+  const entered = draft.ingredients.filter(x => String(x.name||'').trim());
+  if(!entered.length){ toast('Ajoutez au moins un ingrédient.','warn'); return; }
+  const ings=[];
+  for(let k=0;k<entered.length;k++){
+    const x=entered[k], qty=parseFrNumber(x.qty), price=x.sub ? 0 : parseFrNumber(x.price);
+    if(qty==null || qty<=0){ toast(`Quantité invalide pour « ${x.name} » : indique un nombre de grammes supérieur à zéro.`,'warn'); const el=$('#ingRows').children[k]?.querySelector('.i-qty'); if(el) el.focus(); return; }
+    if(!x.sub && (price==null || price<0)){ toast(`Prix invalide pour « ${x.name} » : indique un prix en €/kg (0 est accepté).`,'warn'); const el=$('#ingRows').children[k]?.querySelector('.i-price-i'); if(el) el.focus(); return; }
+    ings.push({name:String(x.name).trim(),qty,unit:'g',price:x.sub?0:price/1000,ref:x.ref||null,sub:x.sub||null});
+  }
+  const saved = {id: draft.id, name, cat:$('#fCat').value.trim(), yield:$('#fYield').value.trim(), emoji:$('#fEmoji').value.trim()||'🍰', hue:draft.hue??42, image:draft.image||null, ingredients:ings, allergens:[...document.querySelectorAll('#fAlg input:checked')].map(x => x.value), method:$('#fMethod').value.trim(), prep:(parseFloat($('#fPrep').value)||null), cook:(parseFloat($('#fCook').value)||null), temp:(parseFloat($('#fTemp').value)||null), equipment:$('#fEquip').value.trim()};
+  const idx = recipes.findIndex(r => r.id === saved.id);
+  if(idx >= 0) recipes[idx] = saved; else recipes.push(saved);
+  if(!(saved.id in units)) units[saved.id] = 0;
+  editingId = saved.id; draft = null; persistR(); persistU(); syncMain(); renderAdminList();
+  toast('Enregistré : ' + name); loadForm(recipes.find(r => r.id === saved.id));
+};
+$('#dupRecipe').onclick = () => {
+  if(!draft) return; const src = recipes.find(r => r.id === draft.id);
+  if(!src){ toast('Enregistrez d’abord la recette.','warn'); return; }
+  const c = JSON.parse(JSON.stringify(src)); c.id = 'r' + Date.now(); c.name = src.name + ' (copie)';
+  recipes.push(c); units[c.id] = 0; persistR(); persistU(); syncMain(); renderAdminList(); loadForm(c); toast('Recette dupliquée : modifiez-la puis enregistrez.');
+};
+$('#delRecipe').onclick = () => { if(!draft) return; confirmBox(`Supprimer « ${esc(draft.name)} » ?`, () => {
+  recipes = recipes.filter(r => r.id !== draft.id); delete units[draft.id];
+  draft = null; editingId = null; $('#adEmpty').hidden = false; $('#recipeForm').hidden = true;
+  persistR(); persistU(); syncMain(); renderAdminList(); toast('Supprimée.');
+});};
+$('#newRecipeBtn').onclick = () => loadForm({id:'tmp_'+Date.now(), name:'', yield:'', emoji:'🍰', hue:45, image:null, ingredients:[{name:'',qty:'',unit:'g',price:''}]});
+$('#fAlgAuto').onclick = () => { if(draft) buildAlg(detectAlg({ingredients: draft.ingredients})); };
+$('#fEmoji').oninput = e => { if(!draft) return; draft.emoji = e.target.value.trim()||'🍰'; if(!draft.image) updatePrev(); };
+$('#fClearImg').onclick = () => { if(!draft) return; draft.image = null; updatePrev(); };
+$('#fFile').onchange = e => {
+  const f = e.target.files[0]; if(!f||!draft) return; const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => { const k = Math.min(1, 320/Math.max(img.width,img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height); draft.image = c.toDataURL('image/jpeg',0.8); updatePrev(); URL.revokeObjectURL(url); e.target.value=''; toast('Importée.'); };
+  img.src = url;
+};
+$('#pubBtn').onclick = publishSite;
+function stamp(){ const d = new Date(), p = n => String(n).padStart(2,'0'); return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + 'h' + p(d.getMinutes()); }
+$('#bkBtn').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({recipes, mer: MER, settings: SET}, null, 1)], {type:'application/json'})); a.download = 'comptoir-sauvegarde_' + stamp() + '.json'; document.body.appendChild(a); a.click(); a.remove(); $('#pubMsg').textContent = 'Sauvegarde téléchargée : gardez-la dans un dossier daté.'; };
+$('#bkFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return;
+  try{ const d = JSON.parse(await f.text()); if(!Array.isArray(d.recipes) || !d.recipes.length) throw new Error('bad');
+    recipes = d.recipes; MER = d.mer || MER; SET = Object.assign(SET, d.settings || {}); recipes.forEach(r => { if(!(r.id in units)) units[r.id] = 0; });
+    persistR(); persistU(); syncMain(); renderAdminList(); $('#pubMsg').textContent = 'Sauvegarde restaurée (' + recipes.length + ' recettes). Exportez le site pour la publier.';
+  }catch(err){ $('#pubMsg').textContent = 'Fichier de sauvegarde non reconnu.'; }
+};
+$('#draftReset').onclick = () => { try{ localStorage.removeItem('comptoir.draft.v1'); }catch(e){} location.reload(); };
+function refreshLists(){ const mo = MER.map(m => '<option value="' + esc(m.n) + '">').join(''); $('#merList').innerHTML = mo + recipes.map(r => '<option value="' + esc('Recette : ' + r.name) + '">').join(''); $('#merOnly').innerHTML = mo; }
+const LS_H = 'comptoir.hist.v1';
+const loadHist = () => { try{ return JSON.parse(localStorage.getItem(LS_H)) || []; }catch(e){ return []; } };
+function storeHist(h){ try{ localStorage.setItem(LS_H, JSON.stringify(h.slice(0,100))); return true; }catch(e){ toast('Historique plein ou indisponible.', 'warn'); return false; } }
+function saveHist(){
+  if(!lastCalc || !lastCalc.rows.length) return;
+  const sel = {}; recipes.forEach(r => { if((units[r.id]||0) > 0) sel[r.id] = units[r.id]; });
+  const res = JSON.parse(JSON.stringify(lastCalc, (k, v) => k === 'recipeImage' ? undefined : v));
+  const h = loadHist(); h.unshift({id: 'h' + Date.now(), ts: Date.now(), fiche: JSON.parse(JSON.stringify(fiche)), students, sel, carte: JSON.parse(JSON.stringify(carte)), margin: {on: marginOn, pct: marginPct}, res});
+  if(storeHist(h)) toast('Commande enregistrée dans l’historique.');
+}
+function openHist(){
+  const h = loadHist();
+  openModal(`<h3 class="m-title">Historique des commandes</h3><p class="m-sub">Enregistré dans ce navigateur (100 commandes maximum).</p>
+    <div style="max-height:60vh;overflow:auto">${h.length ? h.map(e => `<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px"><b>${new Date(e.ts).toLocaleDateString('fr-FR')}</b> · ${esc(e.fiche.klass||'—')} · ${esc(e.fiche.trainer||'—')}<br><small>${e.students} élève${e.students>1?'s':''} · ${e.res.recipesUsed} recette${e.res.recipesUsed>1?'s':''} · ${fmtMoney(e.res.totalCost)}</small>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn" data-hact="load" data-id="${e.id}">Recharger</button><button class="btn" data-hact="qty" data-id="${e.id}">PDF quantités</button><button class="btn" data-hact="cost" data-id="${e.id}">PDF coût</button><button class="btn danger" data-hact="del" data-id="${e.id}">Supprimer</button></div></div>`).join('') : '<p class="m-sub">Aucune commande enregistrée.</p>'}</div>
+    <div class="m-actions"><button class="btn ghost2" id="histClose">Fermer</button></div>`);
+  $('#histClose').onclick = closeModal;
+  $('#modalRoot').onclick = ev => {
+    const b = ev.target.closest('[data-hact]'); if(!b) return;
+    const list = loadHist(), e = list.find(x => x.id === b.dataset.id); if(!e) return;
+    const act = b.dataset.hact, res = Object.assign({}, e.res, {date: e.ts, fiche: e.fiche});
+    if(act === 'qty') makePDF(res);
+    else if(act === 'cost') makeCostPDF(res);
+    else if(act === 'del'){ storeHist(list.filter(x => x.id !== e.id)); openHist(); }
+    else if(act === 'load'){
+      Object.keys(units).forEach(k => units[k] = 0); Object.entries(e.sel).forEach(([id, c]) => { if(recipes.some(r => r.id === id)) units[id] = c; });
+      students = e.students; Object.assign(fiche, e.fiche); lastCalc = null;
+      carte = e.carte || []; if(e.margin){ marginOn = !!e.margin.on; marginPct = e.margin.pct || marginPct; } saveCarte(); saveMargin(); $('#marginOn').checked = marginOn; $('#marginPct').value = marginPct; renderCarte();
+      try{ localStorage.setItem(LS_S, students); }catch(_){} saveFiche(); persistU();
+      $('#students').value = students; bindFiche(); syncMain(); renderRecap(false); closeModal(); toast('Commande rechargée.');
+    }
+  };
+}
+$('#histOpen').onclick = openHist;
+function syncMain(){ refreshLists(); renderList(); renderHead(); if(lastCalc){ const res = computeTotals(); res.date = lastCalc.date; lastCalc = res; renderRecap(false); } }
+
+$('#list').addEventListener('click', e => { const btn = e.target.closest('[data-act]'); if(!btn) return; const id = btn.closest('.dish').dataset.id; setUnits(id, (units[id]||0)+(btn.dataset.act==='inc'?1:-1), true); });
+$('#list').addEventListener('input', e => { const inp = e.target.closest('[data-count]'); if(!inp) return; setUnits(inp.closest('.dish').dataset.id, inp.value, true); });
+$('#calcBtn').onclick = doCalc; $('#mCalc').onclick = doCalc;
+$('#resetBtn').onclick = () => { Object.keys(units).forEach(k => units[k]=0); persistU(); syncMain(); toast('Réinitialisé.'); };
+$('#search').addEventListener('input', renderList);
+$('#adminBtn').onclick = openAdmin; if(PUBLIC) $('#adminBtn').remove(); else $('#adminBtn').hidden = false;
+$('#backBtn').onclick = closeAdmin; $('#logoutBtn').onclick = closeAdmin;
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
+
+function loadScript(src){ return new Promise((ok, ko) => { const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = () => ko(new Error('offline')); document.head.appendChild(t); }); }
+function parseNum(v){ if(typeof v === 'number') return v; const n = parseFloat(String(v ?? '').replace(/[^0-9,.\-]/g,'').replace(',','.')); return isNaN(n) ? null : n; }
+async function readMerFile(f){
+  let rows;
+  if(/\.csv$/i.test(f.name)){
+    const buf = await f.arrayBuffer(); let txt; try{ txt = new TextDecoder('utf-8',{fatal:true}).decode(buf); }catch(e){ txt = new TextDecoder('windows-1252').decode(buf); }
+    rows = txt.split(/\r?\n/).map(l => l.split(l.includes(';') ? ';' : ','));
+  } else {
+    if(!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+    const wb = XLSX.read(await f.arrayBuffer(), {type:'array'});
+    rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1});
+  }
+  return rows.map(r => ({n: String(r[0]||'').replace(/\s+/g,' ').trim(), u: String(r[1]||'').trim().toLowerCase(), p: parseNum(r[2])})).filter(x => x.n && x.u && x.p != null);
+}
+function openMerEditor(){
+  const work = MER.map(m => Object.assign({}, m, {_o: m.n}));
+  openModal(`<div style="width:min(760px,90vw)"><h3 class="m-title">Mercuriale <small>(${MER.length} produits)</small></h3>
+    <p class="m-sub">Les recettes utilisent uniquement des grammes. La mercuriale conserve le conditionnement d’achat pour convertir les produits dont le poids net est connu. Les prix des recettes sont affichés en €/kg. La famille sert au classement du bon de commande (« auto » = déduite du nom).</p>
+    <input id="merQ" placeholder="Rechercher un produit…" style="width:100%;padding:8px;margin-bottom:8px;border:1px solid var(--line);border-radius:8px">
+    <datalist id="unitList"><option value="kg"><option value="pce"><option value="pce 50g"><option value="feuil 2g"><option value="btl 70cl"></datalist>
+    <div id="merRows" style="max-height:50vh;overflow:auto"></div>
+    <div class="m-actions"><button class="btn" id="merAdd">＋ Ajouter un produit</button><button class="btn ghost2" id="merCancel">Annuler</button><button class="btn primary" id="merApply">Appliquer</button></div></div>`);
+  const box = document.getElementById('merRows');
+  const draw = () => {
+    const q = nrm(document.getElementById('merQ').value.trim());
+    const idx = work.map((w,i) => i).filter(i => !work[i]._del && (!q || nrm(work[i].n).includes(q)));
+    box.innerHTML = idx.slice(0,150).map(i => `<div data-i="${i}" style="display:flex;gap:6px;margin-bottom:6px"><input data-f="n" value="${esc(work[i].n)}" style="flex:3 1 160px;padding:6px"><input data-f="u" value="${esc(work[i].u)}" list="unitList" style="flex:0 0 80px;padding:6px"><input data-f="p" type="number" step="any" value="${work[i].p}" style="flex:0 0 90px;padding:6px"><select data-f="fam" style="flex:0 0 150px;padding:6px"><option value="">Famille : auto</option>${FAM_ORDER.map(f => `<option value="${esc(f)}" ${work[i].fam===f?'selected':''}>${esc(f)}</option>`).join('')}</select><button class="btn danger" data-del="${i}">×</button></div>`).join('') + (idx.length > 150 ? `<p class="m-sub">${idx.length-150} autres produits : affinez la recherche.</p>` : '');
+  };
+  box.oninput = e => { const row = e.target.closest('[data-i]'); if(row && e.target.dataset.f) work[+row.dataset.i][e.target.dataset.f] = e.target.value; };
+  box.onclick = e => { const b = e.target.closest('[data-del]'); if(b){ work[+b.dataset.del]._del = true; draw(); } };
+  document.getElementById('merQ').oninput = draw;
+  document.getElementById('merAdd').onclick = () => { document.getElementById('merQ').value = ''; work.unshift({n:'', u:'kg', p:0, _o:null}); draw(); box.scrollTop = 0; };
+  document.getElementById('merCancel').onclick = closeModal;
+  document.getElementById('merApply').onclick = () => {
+    const ren = {}, next = []; let skipped = 0;
+    work.forEach(w => {
+      if(w._del) return;
+      const n = String(w.n).replace(/\s+/g,' ').trim(), u = String(w.u).trim().toLowerCase(), pr = parseFloat(String(w.p).replace(',','.'));
+      if(!n || !u || isNaN(pr)){ if(n) skipped++; return; }
+      if(next.some(x => x.n.toLowerCase() === n.toLowerCase())){ skipped++; return; }
+      if(w._o && w._o.toLowerCase() !== n.toLowerCase()) ren[w._o.toLowerCase()] = n;
+      next.push(Object.assign({n, u, p: pr}, w.fam ? {fam: w.fam} : {}));
+    });
+    MER = next; let rec = 0;
+    recipes.forEach(r => (r.ingredients||[]).forEach(i => { if(i.ref && i.ref.p){ i.ref.p = i.ref.p.map(x => ren[String(x).toLowerCase()] || x); const v = priceFromRef(i.ref, i.unit); if(v != null && v !== i.price){ i.price = v; rec++; } } }));
+    refreshLists(); persistR(); syncMain(); closeModal();
+    toast(rec + ' prix de recettes recalculés' + (skipped ? ' · ' + skipped + ' ligne(s) ignorée(s) (nom, unité ou prix manquant, ou doublon)' : '') + '.');
+  };
+  draw();
+}
+$('#merEdit').onclick = openMerEditor;
+$('#merFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if(!f) return; const msg = $('#merMsg');
+  try{
+    const list = await readMerFile(f); if(list.length < 5){ msg.textContent = 'Fichier non reconnu : colonnes attendues Produit, Unité, Prix.'; return; }
+    let upd = 0, add = 0, rec = 0; const seen = new Set();
+    list.forEach(x => { seen.add(x.n.toLowerCase()); const m = findMer(x.n); if(m){ if(m.p !== x.p || m.u !== x.u) upd++; m.p = x.p; m.u = x.u; } else { MER.push(x); add++; } });
+    const missing = MER.filter(m => !seen.has(m.n.toLowerCase())).length;
+    recipes.forEach(r => (r.ingredients||[]).forEach(i => { if(i.ref){ const v = priceFromRef(i.ref, i.unit); if(v != null && v !== i.price){ i.price = v; rec++; } } }));
+    refreshLists();
+    persistR(); syncMain();
+    msg.textContent = `${upd} prix modifiés, ${add} produits ajoutés, ${rec} lignes de recettes recalculées` + (missing ? `, ${missing} produits absents du fichier (conservés)` : '') + '. Pensez à publier.';
+  }catch(err){ msg.textContent = 'Lecture du fichier impossible.'; }
+};
+async function sha(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join(''); }
+const normId = v => String(v).trim().toLowerCase();
+const rndSalt = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2,'0')).join('');
+const userHash = (salt, id, pw) => sha(salt + ':' + normId(id) + ':' + pw);
+function renderUsers(){
+  const u = SET.users || [];
+  $('#userList').innerHTML = u.length ? u.map((x,i) => '<span style="display:inline-flex;gap:6px;align-items:center;margin:2px 6px 2px 0;padding:3px 8px;border:1px solid var(--line);border-radius:999px">' + esc(x.id) + ' <button type="button" data-ud="' + i + '" style="border:0;background:none;cursor:pointer" aria-label="Supprimer">✕</button></span>').join('') : 'Aucun compte : le site est ouvert à toute personne ayant le lien.';
+}
+$('#userList').addEventListener('click', e => { const b = e.target.closest('[data-ud]'); if(!b) return; SET.users.splice(+b.dataset.ud, 1); persistR(); renderUsers(); $('#accMsg').textContent = 'Compte supprimé : exportez le site pour l’appliquer.'; });
+$('#usrAdd').onclick = async () => {
+  const id = normId($('#usrId').value), pw = $('#usrPw').value;
+  if(!id || pw.length < 8){ $('#accMsg').textContent = 'Identifiant requis et mot de passe de 8 caractères minimum.'; return; }
+  try{ const salt = rndSalt(), h = await userHash(salt, id, pw); SET.users = (SET.users || []).filter(x => x.id !== id).concat([{id, s: salt, h}]); persistR(); $('#usrId').value = ''; $('#usrPw').value = ''; renderUsers(); $('#accMsg').textContent = 'Compte enregistré : exportez le site pour l’appliquer, puis communiquez le mot de passe à la personne.'; }
+  catch(e){ $('#accMsg').textContent = 'Impossible de créer le compte dans ce navigateur.'; }
+};
+function showWho(id){
+  const f = document.querySelector('.legal'); if(!f) return;
+  const sp = document.createElement('span'); sp.innerHTML = ' · Connecté : <b>' + esc(id) + '</b> <button type="button" id="logoutBtn">Se déconnecter</button>'; f.appendChild(sp);
+  document.getElementById('logoutBtn').onclick = () => { try{ localStorage.removeItem('comptoir.session'); }catch(e){} location.reload(); };
+}
+function gate(){
+  if(!PUBLIC || !(SET.users && SET.users.length) || !(window.crypto && crypto.subtle)) return;
+  try{ const ss = JSON.parse(localStorage.getItem('comptoir.session')); const u = ss && SET.users.find(x => x.id === ss.id && x.h === ss.h); if(u){ showWho(u.id); return; } }catch(e){}
+  const o = document.createElement('div');
+  o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#faf6f1;display:flex;align-items:center;justify-content:center;padding:24px;font-family:Calibri,system-ui,sans-serif';
+  const inp = 'width:100%;padding:10px;border:1px solid #d9cdbb;border-radius:8px;font-size:1rem;box-sizing:border-box;margin-bottom:8px';
+  o.innerHTML = '<div style="max-width:340px;width:100%;text-align:center"><h2 style="color:#5a2d12;margin:0 0 6px">Le Comptoir</h2><p style="color:#7a6a5c;margin:0 0 16px">Accès réservé. Connectez-vous.</p><input id="gid" autocomplete="username" placeholder="Identifiant" style="' + inp + '"><input id="gpw" type="password" autocomplete="current-password" placeholder="Mot de passe" style="' + inp + '"><button id="gok" style="width:100%;padding:10px;border:0;border-radius:8px;background:#5a2d12;color:#fff;font-size:1rem;cursor:pointer">Se connecter</button><p id="gerr" style="color:#b3261e;min-height:1.2em;margin:8px 0 0"></p></div>';
+  document.body.appendChild(o);
+  const go = async () => {
+    const id = normId(document.getElementById('gid').value), pw = document.getElementById('gpw').value, u = SET.users.find(x => x.id === id);
+    const h = u ? await userHash(u.s, id, pw) : null;
+    if(u && h === u.h){ try{ localStorage.setItem('comptoir.session', JSON.stringify({id: u.id, h: u.h})); }catch(e){} o.remove(); showWho(u.id); }
+    else { await new Promise(r => setTimeout(r, 700)); document.getElementById('gerr').textContent = 'Identifiant ou mot de passe incorrect.'; }
+  };
+  document.getElementById('gok').onclick = go;
+  o.addEventListener('keydown', e => { if(e.key === 'Enter') go(); });
+}
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; const b = document.querySelector('.inst'); if(b) b.hidden = false; });
+$('#installBtn').onclick = async () => { if(!installEvt) return; installEvt.prompt(); try{ await installEvt.userChoice; }catch(e){} installEvt = null; document.querySelector('.inst').hidden = true; };
+if(PUBLIC && 'serviceWorker' in navigator && location.protocol.indexOf('http') === 0){ window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); }
+$('#storeMail').oninput = e => { SET.storeEmail = e.target.value.trim(); persistR(); };
+async function sendOrder(){
+  const res = lastCalc; if(!res || !res.rows.length) return;
+  const f = fiche, dt = f.date ? f.date.split('-').reverse().join('/') : '';
+  let body = 'Bonjour,\n\nVeuillez trouver le bon de commande' + (f.klass ? ' de la classe ' + f.klass : '') + (dt ? ' pour le TP du ' + dt : '') + '.\n' + (f.trainer ? 'Formateur : ' + f.trainer + '\n' : '') + '\n';
+  let cur = null;
+  famRows(res.rows).forEach(r => { if(r.fam !== cur){ cur = r.fam; body += '\n' + r.fam.toUpperCase() + '\n'; } body += '- ' + r.name + ' : ' + fmtRow(r) + '\n'; });
+  body += '\nLe bon de commande en PDF est joint à ce message.\n\nCordialement';
+  const subject = 'Bon de commande' + (f.klass ? ' - ' + f.klass : '') + (dt ? ' - ' + dt : '');
+  const file = await makePDF(res, true);
+  if(file && navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file], title: subject, text: body}); return; }catch(e){ if(e && e.name === 'AbortError') return; } }
+  if(file){ const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); }
+  const short = body.length > 1800 ? body.slice(0, 1800) + '\n…(liste complète dans le PDF joint)' : body;
+  location.href = 'mailto:' + (SET.storeEmail || '') + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(short);
+  toast('PDF téléchargé : joignez-le au message avant d’envoyer.');
+}
+const saveCarte = () => { try{ localStorage.setItem(LS_C, JSON.stringify(carte)); }catch(_){} };
+const saveMargin = () => { try{ localStorage.setItem(LS_M, JSON.stringify({on: marginOn, pct: marginPct})); }catch(_){} };
+function recalcIfShown(){ if(lastCalc){ const res = computeTotals(); res.date = lastCalc.date; lastCalc = res; renderRecap(false); } }
+const isEgg = name => /^(oeuf|oeufs)( entiers?)?$/.test(nrm(name));
+function fmtRow(row){
+  if(row.unit === 'g' && isEgg(row.name)){ const n = Math.ceil(row.qty/50 - 1e-9); return n + ' œuf' + (n > 1 ? 's' : ''); }
+  return fmtQty(row.qty, row.unit);
+}
+function canonFor(prod){ const k = prod.toLowerCase(); for(const r of recipes) for(const i of (r.ingredients||[])) if(!i.sub && i.ref && i.ref.p && i.ref.p.length === 1 && String(i.ref.p[0]).toLowerCase() === k) return {name: i.name, fam: famFor(i)}; return null; }
+function unitsFor(m){ const o = []; if(m.u === 'kg') o.push('kg','g'); else { o.push('pièce'); if(priceFromRef({p:[m.n]}, 'g') != null) o.push('g'); } return o; }
+function renderCarte(){
+  $('#carteRows').innerHTML = carte.map((l,i) => { const m = findMer(l.name), opts = m ? unitsFor(m) : [l.unit];
+    return `<tr data-i="${i}"><td>${esc(l.name)}</td><td><input type="number" min="0" step="any" value="${l.qty}" style="width:70px"></td><td><select style="width:74px">${opts.map(u => `<option ${u===l.unit?'selected':''}>${u}</option>`).join('')}</select></td><td><button class="btn danger" data-del="${i}">×</button></td></tr>`; }).join('');
+}
+$('#carteAdd').onclick = () => {
+  const m = findMer($('#carteQ').value); if(!m){ toast('Choisissez un produit de la liste.','warn'); return; }
+  const ex = carte.find(l => l.name.toLowerCase() === m.n.toLowerCase());
+  if(ex) ex.qty = (Number(ex.qty)||0) + 1; else carte.push({name: m.n, qty: 1, unit: unitsFor(m)[0]});
+  $('#carteQ').value = ''; saveCarte(); renderCarte(); recalcIfShown();
+};
+$('#carteQ').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); $('#carteAdd').click(); } });
+$('#carteRows').addEventListener('input', e => { const tr = e.target.closest('tr[data-i]'); if(!tr || e.target.tagName !== 'INPUT') return; carte[+tr.dataset.i].qty = parseFloat(e.target.value) || 0; saveCarte(); recalcIfShown(); });
+$('#carteRows').addEventListener('change', e => { if(e.target.tagName !== 'SELECT') return; const tr = e.target.closest('tr[data-i]'); carte[+tr.dataset.i].unit = e.target.value; saveCarte(); recalcIfShown(); });
+$('#carteRows').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if(!b) return; carte.splice(+b.dataset.del, 1); saveCarte(); renderCarte(); recalcIfShown(); });
+$('#marginOn').onchange = e => { marginOn = e.target.checked; saveMargin(); recalcIfShown(); };
+$('#marginPct').oninput = e => { marginPct = Math.max(0, Math.min(100, parseFloat(e.target.value) || 0)); saveMargin(); recalcIfShown(); };
+$('#legalBtn').onclick = () => openModal(`<div style="width:min(560px,90vw)"><h3 class="m-title">Conditions d’utilisation</h3>
+  <p class="m-sub">Ce site est une œuvre protégée par le droit d’auteur, conçue et réalisée par <b>Denis Vachet</b> à titre personnel. © 2026 Denis Vachet. Tous droits réservés.</p>
+  <ul style="margin:0 0 10px 18px;line-height:1.5">
+    <li>Son utilisation est autorisée, à titre gratuit, aux formateurs et personnels du centre de formation qui en reçoivent l’accès, pour leurs besoins pédagogiques internes. Cette autorisation est personnelle, non exclusive, non transférable, et peut être retirée par l’auteur.</li>
+    <li>Sans accord écrit de l’auteur, il est interdit de copier, modifier, redistribuer ou publier le site, son code, ses documents PDF ou sa mise en forme, ou d’en extraire les données à d’autres fins.</li>
+    <li>Les recettes, la mercuriale et les autres contenus de référence appartiennent à leurs titulaires respectifs et sont repris à titre d’information.</li>
+    <li>Les quantités, prix et allergènes sont indicatifs : à vérifier avant toute commande ou distribution aux élèves. Le site est fourni sans garantie.</li>
+  </ul>
+  <div class="m-actions"><button class="btn ghost2" id="legalClose">Fermer</button></div></div>`); 
+$('#legalBtn').addEventListener('click', () => { const c = document.getElementById('legalClose'); if(c) c.onclick = closeModal; });
+$('#selBox').addEventListener('click', e => {
+  const d = e.target.closest('[data-sdel]'); if(d){ setUnits(d.dataset.sdel, 0); renderSel(); return; }
+  const n = e.target.closest('[data-sname]'); if(n){ $('#search').value = n.dataset.sname; renderList(); $('#list').scrollTop = 0; }
+});
+$('#helpBtn').onclick = () => openModal(`<div style="width:min(560px,92vw)"><h3 class="m-title">Aide : passer une commande</h3>
+  <ol style="margin:0 0 10px 18px;line-height:1.55">
+    <li>Indiquez le <b>nombre d’élèves</b>.</li>
+    <li>Choisissez les recettes (recherche, catégories, alphabet) avec <b>+</b> et <b>–</b>. Elles s’affichent dans <b>Ma sélection</b>.</li>
+    <li>Option : <b>marge de sécurité</b> et <b>ingrédients à la carte</b> (colonne de droite).</li>
+    <li>Remplissez <b>Informations du TP</b> (formateur, classe, date, lieu, horaires).</li>
+    <li>Cliquez sur <b>CALCULER</b>.</li>
+    <li>Imprimez le <b>bon de commande</b>, la <b>fiche de coût</b> ou les <b>fiches recettes</b>.</li>
+    <li><b>Enregistrer dans l’historique</b> pour retrouver la commande plus tard.</li>
+  </ol>
+  <p class="m-sub">Une erreur de quantité, de prix ou de recette ? Utilisez « Signaler une erreur ».</p>
+  <div class="m-actions"><button class="btn ghost2" id="helpClose">Fermer</button></div></div>`);
+document.addEventListener('click', e => { if(e.target && e.target.id === 'helpClose') closeModal(); });
+$('#mailBtn').onclick = () => {
+  const sel = recipes.filter(r => (units[r.id]||0) > 0).map(r => r.name).join(', ') || '—';
+  const body = 'Bonjour,\n\nJe signale une erreur (recette, ingrédient, quantité ou prix) :\n\n\n\n---\nPage : ' + location.href.split('#')[0] + '\nRecettes sélectionnées : ' + sel + '\nÉlèves : ' + students;
+  location.href = 'mailto:denis.vachet@cfablagnac.org?subject=' + encodeURIComponent('Calculateur d’ingrédients : signalement d’une erreur') + '&body=' + encodeURIComponent(body);
+};
+$('#students').oninput = e => { students = Math.max(1, Math.min(999, parseInt(e.target.value) || 1)); try{ localStorage.setItem(LS_S, students); }catch(_){} renderHead(); if(lastCalc){ const res = computeTotals(); res.date = lastCalc.date; lastCalc = res; renderRecap(false); } };
+load(); $('#storeMail').value = SET.storeEmail || ''; $('#students').value = students; $('#marginOn').checked = marginOn; $('#marginPct').value = marginPct; renderCarte(); bindFiche(); renderList(); renderHead(); renderRecap(false); renderUsers(); renderSel(); gate();
+window.addEventListener('error', e => toast('Erreur : ' + e.message, 'warn'));
+</script>
+</body>
+</html>
